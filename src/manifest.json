@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Vibe Grouper",
+  "version": "1.0.0",
+  "description": "Moves tabs whose title starts with \"vibe\" into the \"vibe\" tab group.",
+  "permissions": ["tabs", "tabGroups"],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "vibe-grouper@davydm.codeo.co.za",
+      "strict_min_version": "139.0"
+    }
+  }
+}
