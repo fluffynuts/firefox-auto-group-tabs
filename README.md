@@ -45,11 +45,13 @@ Requires Firefox 139 or later (tab groups API).
 ## Development
 
 ```
-npm install
-npm test        # unit tests (node's built-in runner)
-npm run lint    # web-ext lint
-npm run build   # package into dist/
+make help       # list the targets
+make test       # unit tests (node's built-in runner)
+make lint       # web-ext lint
+make dist       # test, lint, then package into dist/
 ```
+
+The same `make dist` runs on every push and pull request via GitHub Actions, which keeps the built zip as a downloadable artifact.
 
 To try it: `about:debugging` → This Firefox → Load Temporary Add-on → pick `src/manifest.json`.
 
