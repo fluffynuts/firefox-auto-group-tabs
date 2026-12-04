@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase } from "../src/matcher.js";
+import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf } from "../src/matcher.js";
 
 const rule = (type, pattern, extra = {}) => ({
   id: "r", type, pattern, group: "g", caseSensitive: false, enabled: true, ...extra
@@ -74,23 +74,97 @@ test("findMatchingRule returns the first enabled matching rule in order", () => 
     rule("contains", "vibe", { id: "c" }),
     rule("startsWith", "vibe", { id: "d" })
   ];
-  assert.equal(findMatchingRule(rules, "vibe page").id, "c");
+  assert.equal(findMatchingRule(rules, { title: "vibe page" }).id, "c");
 });
 
 test("findMatchingRule skips invalid rules and returns undefined when nothing matches", () => {
   const rules = [rule("regex", "(", { id: "bad" }), rule("contains", "x", { id: "ok" })];
-  assert.equal(findMatchingRule(rules, "x").id, "ok");
-  assert.equal(findMatchingRule(rules, "nope"), undefined);
+  assert.equal(findMatchingRule(rules, { title: "x" }).id, "ok");
+  assert.equal(findMatchingRule(rules, { title: "nope" }), undefined);
 });
 
 test("findRuleMatchingIgnoringCase finds a rule that only fails on case", () => {
   const strict = rule("startsWith", "vibe", { id: "s", caseSensitive: true });
-  assert.equal(findMatchingRule([strict], "Vibe x"), undefined);
-  assert.equal(findRuleMatchingIgnoringCase([strict], "Vibe x").id, "s");
+  assert.equal(findMatchingRule([strict], { title: "Vibe x" }), undefined);
+  assert.equal(findRuleMatchingIgnoringCase([strict], { title: "Vibe x" }).id, "s");
 });
 
 test("findRuleMatchingIgnoringCase ignores disabled rules and non-matches", () => {
   const off = rule("startsWith", "vibe", { caseSensitive: true, enabled: false });
-  assert.equal(findRuleMatchingIgnoringCase([off], "Vibe x"), undefined);
-  assert.equal(findRuleMatchingIgnoringCase([rule("startsWith", "zzz")], "Vibe x"), undefined);
+  assert.equal(findRuleMatchingIgnoringCase([off], { title: "Vibe x" }), undefined);
+  assert.equal(findRuleMatchingIgnoringCase([rule("startsWith", "zzz")], { title: "Vibe x" }), undefined);
+});
+
+const domainRule = (type, pattern, extra = {}) => rule(type, pattern, { field: "domain", ...extra });
+const matchesDomain = (r, domain) => compileRule(r).test(domain);
+
+test("a plain domain matches that host exactly, not its subdomains or lookalikes", () => {
+  const r = domainRule("domain", "example.com");
+  assert.equal(matchesDomain(r, "example.com"), true);
+  assert.equal(matchesDomain(r, "app.example.com"), false);
+  assert.equal(matchesDomain(r, "notexample.com"), false);
+});
+
+test("a *. domain matches the domain itself and subdomains at any depth, not lookalikes", () => {
+  const r = domainRule("domain", "*.example.com");
+  assert.equal(matchesDomain(r, "example.com"), true);
+  assert.equal(matchesDomain(r, "app.example.com"), true);
+  assert.equal(matchesDomain(r, "a.b.example.com"), true);
+  assert.equal(matchesDomain(r, "notexample.com"), false);
+  assert.equal(matchesDomain(r, "example.com.evil.org"), false);
+});
+
+test("domain matching ignores case in the pattern and in the host", () => {
+  assert.equal(matchesDomain(domainRule("domain", "Example.COM", { caseSensitive: true }), "example.com"), true);
+  assert.equal(matchesDomain(domainRule("regex", "^APP\\.", { caseSensitive: true }), "app.example.com"), true);
+});
+
+test("domain regex matches against the host", () => {
+  const r = domainRule("regex", "^app\\.(za|ng)\\.example\\.com$");
+  assert.equal(matchesDomain(r, "app.za.example.com"), true);
+  assert.equal(matchesDomain(r, "app.ke.example.com"), false);
+});
+
+test("domain patterns with a scheme, path, port, spaces or a misplaced * are invalid", () => {
+  for (const bad of ["https://example.com", "example.com/path", "example.com:8080", "exa mple.com", "ex*mple.com", "*example.com", "*.", "*.*.example.com"]) {
+    assert.equal(compileRule(domainRule("domain", bad)).ok, false, bad);
+  }
+});
+
+test("domain rules only accept the domain and regex types, title rules the string types", () => {
+  assert.equal(compileRule(domainRule("startsWith", "app")).ok, false);
+  assert.equal(compileRule(rule("domain", "example.com")).ok, false);
+});
+
+test("a rule without a field is a title rule", () => {
+  const r = { id: "r", type: "startsWith", pattern: "vibe", group: "g", caseSensitive: false, enabled: true };
+  assert.equal(findMatchingRule([r], { title: "vibe x", domain: "other.com" }), r);
+});
+
+test("findMatchingRule matches each rule against the field it names, first match winning", () => {
+  const rules = [
+    domainRule("domain", "*.example.com", { id: "d" }),
+    rule("contains", "Dashboard", { id: "t" })
+  ];
+  const subject = { title: "Dashboard", domain: "app.example.com" };
+  assert.equal(findMatchingRule(rules, subject).id, "d");
+  assert.equal(findMatchingRule(rules, { title: "Dashboard", domain: "other.org" }).id, "t");
+  assert.equal(findMatchingRule(rules, { title: "Home", domain: "other.org" }), undefined);
+});
+
+test("a rule never matches when its field has no value", () => {
+  const r = domainRule("regex", ".*");
+  assert.equal(findMatchingRule([r], { title: "x", domain: "" }), undefined);
+  assert.equal(findMatchingRule([rule("regex", ".*")], { domain: "a.com" }), undefined);
+});
+
+test("subjectOf takes the hostname from http and https tabs", () => {
+  assert.deepEqual(subjectOf({ title: "T", url: "https://App.Example.com:8443/a/b?q=1" }), { title: "T", domain: "app.example.com" });
+  assert.equal(subjectOf({ title: "T", url: "http://example.com" }).domain, "example.com");
+});
+
+test("subjectOf gives no domain for non-web, malformed or missing addresses", () => {
+  for (const url of ["about:blank", "file:///tmp/x.html", "moz-extension://abc/options.html", "not a url", "", undefined]) {
+    assert.equal(subjectOf({ title: "T", url }).domain, "", String(url));
+  }
 });
