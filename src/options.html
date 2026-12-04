@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Tab Title Grouper</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <h1>Tab Title Grouper</h1>
+  <p>Tabs whose title matches a rule are moved into the tab group named in that rule.
+     Rules are checked from the top; the first match wins.</p>
+
+  <table id="rules">
+    <thead>
+      <tr><th>On</th><th>When the title…</th><th>Pattern</th><th>Aa</th><th>Move to group</th><th></th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <p id="empty" hidden>No rules yet. Add one below.</p>
+  <p><button id="add">Add rule</button></p>
+
+  <h2>Options</h2>
+  <label>
+    <input type="checkbox" id="moveGrouped">
+    Also move tabs that are already in a group
+  </label>
+  <p class="hint">Off by default. When on, a matching tab you put in another group yourself is moved
+     again the next time its title changes. Turning this on moves matching tabs straight away.</p>
+
+  <h2>Try a title</h2>
+  <input type="text" id="tryTitle" placeholder="Type a tab title to see which rule would match">
+  <p id="tryResult" class="hint"></p>
+
+  <h2>Backup</h2>
+  <button id="export">Export rules</button>
+  <label class="button">Import rules <input type="file" id="import" accept="application/json" hidden></label>
+  <p id="message" class="hint" role="status"></p>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+body { font: 14px system-ui, sans-serif; max-width: 52rem; margin: 1.5rem auto; padding: 0 1rem; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; padding: 0.25rem; }
+td { padding: 0.25rem; vertical-align: top; }
+td input[type="text"], td select { width: 100%; box-sizing: border-box; }
+#tryTitle { width: 100%; box-sizing: border-box; }
+.hint { color: #666; }
+.error { color: #b00020; font-size: 12px; margin: 0.15rem 0 0; }
+tr.invalid input[type="text"] { border-color: #b00020; }
+tr.disabled td { opacity: 0.55; }
+.row-actions { white-space: nowrap; }
+label.button { display: inline-block; border: 1px solid #888; border-radius: 4px; padding: 2px 8px; cursor: pointer; }

@@ -1,16 +1,22 @@
 {
   "manifest_version": 3,
-  "name": "Vibe Grouper",
+  "name": "Tab Title Grouper",
   "version": "1.0.0",
-  "description": "Moves tabs whose title starts with \"vibe\" into the \"vibe\" tab group.",
-  "permissions": ["tabs", "tabGroups"],
+  "description": "Automatically moves tabs into named tab groups based on rules about the tab's title.",
+  "permissions": ["tabs", "tabGroups", "storage"],
   "background": {
-    "scripts": ["background.js"]
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "vibe-grouper@davydm.codeo.co.za",
-      "strict_min_version": "139.0"
+      "id": "tab-title-grouper@fluffynuts.github.io",
+      "strict_min_version": "139.0",
+      "data_collection_permissions": { "required": ["none"] }
     }
   }
 }
