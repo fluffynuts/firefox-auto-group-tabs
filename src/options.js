@@ -64,8 +64,12 @@ function renderRow(rule, index) {
   const enabled = el("input", { type: "checkbox", checked: rule.enabled, title: "Enabled" });
   enabled.addEventListener("change", edit("enabled", (n) => n.checked));
 
-  const caseBox = el("input", { type: "checkbox", checked: rule.caseSensitive, title: "Match case: tick to require exact upper/lower case" });
-  caseBox.addEventListener("change", edit("caseSensitive", (n) => n.checked));
+  const caseBox = el("input", {
+    type: "checkbox",
+    checked: !rule.caseSensitive,
+    title: "Tick to ignore upper/lower case when matching"
+  });
+  caseBox.addEventListener("change", edit("caseSensitive", (n) => !n.checked));
 
   const up = el("button", { textContent: "↑", title: "Move up", disabled: index === 0 });
   up.addEventListener("click", () => move(index, -1));
@@ -104,7 +108,7 @@ function render() {
 function caseHint(title) {
   const nearMiss = findRuleMatchingIgnoringCase(rules, title);
   return nearMiss
-    ? `No rule matches, but ${TYPE_LABELS[nearMiss.type]} "${nearMiss.pattern}" would if "Match case" were unticked.`
+    ? `No rule matches, but ${TYPE_LABELS[nearMiss.type]} "${nearMiss.pattern}" would if "Case-insensitive" were ticked.`
     : "No rule matches this title.";
 }
 
