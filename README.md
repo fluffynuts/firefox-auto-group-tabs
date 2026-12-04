@@ -30,11 +30,11 @@ Type a tab title into the "Try a title" box to see which rule would catch it, an
 
 ### Backup
 
-Rules can be exported to, and imported from, a JSON file.
+Rules can be exported to, and imported from, a JSON file. This is also how to move your rules to another device. Importing adds to your existing rules.
 
 ## Privacy
 
-The extension reads tab titles locally in order to match them against your rules. It collects and transmits nothing. Your rules are stored in Firefox's extension sync storage; if you use Firefox Sync with add-ons enabled, Firefox itself syncs them between your devices.
+The extension reads tab titles locally in order to match them against your rules. It collects and transmits nothing. Your rules are stored locally in Firefox. To move them to another device, use Export and Import.
 
 Permissions: `tabs` (read tab titles), `tabGroups` (find, create and fill groups), `storage` (save your rules).
 

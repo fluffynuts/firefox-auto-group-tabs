@@ -54,7 +54,7 @@ browser.tabs.onUpdated.addListener(
 );
 
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area === "sync") {
+  if (area === "local") {
     sweep();
   }
 });

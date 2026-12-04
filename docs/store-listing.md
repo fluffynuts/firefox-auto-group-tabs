@@ -16,8 +16,7 @@ Each rule says "when the tab's title starts with / contains / ends with / matche
 - Try-a-title box shows which rule would catch a title
 - Tabs already in a group are left alone, unless you choose otherwise
 - Pinned tabs are never touched
-- Export and import your rules as a file
-- Rules sync between devices through Firefox Sync, if you use it
+- Export and import your rules as a file, to back them up or move them to another device
 
 Open the settings from the toolbar button.
 
@@ -30,4 +29,4 @@ Requires Firefox 139 or later.
 **Permission justifications (for reviewers):**
 - tabs: read each tab's title to match it against the user's rules
 - tabGroups: find, create and add tabs to tab groups
-- storage: save the user's rules
+- storage: save the user's rules (locally)
