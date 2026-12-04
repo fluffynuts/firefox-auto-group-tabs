@@ -41,3 +41,11 @@ export function findMatchingRule(rules, title) {
     return compiled.ok && compiled.test(title);
   });
 }
+
+/** For explaining a non-match: the first enabled rule that would match if case were ignored. */
+export function findRuleMatchingIgnoringCase(rules, title) {
+  return rules.find((rule) => {
+    const compiled = compileRule({ ...rule, caseSensitive: false });
+    return rule.enabled && compiled.ok && compiled.test(title);
+  });
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compileRule, findMatchingRule } from "../src/matcher.js";
+import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase } from "../src/matcher.js";
 
 const rule = (type, pattern, extra = {}) => ({
   id: "r", type, pattern, group: "g", caseSensitive: false, enabled: true, ...extra
@@ -81,4 +81,16 @@ test("findMatchingRule skips invalid rules and returns undefined when nothing ma
   const rules = [rule("regex", "(", { id: "bad" }), rule("contains", "x", { id: "ok" })];
   assert.equal(findMatchingRule(rules, "x").id, "ok");
   assert.equal(findMatchingRule(rules, "nope"), undefined);
+});
+
+test("findRuleMatchingIgnoringCase finds a rule that only fails on case", () => {
+  const strict = rule("startsWith", "vibe", { id: "s", caseSensitive: true });
+  assert.equal(findMatchingRule([strict], "Vibe x"), undefined);
+  assert.equal(findRuleMatchingIgnoringCase([strict], "Vibe x").id, "s");
+});
+
+test("findRuleMatchingIgnoringCase ignores disabled rules and non-matches", () => {
+  const off = rule("startsWith", "vibe", { caseSensitive: true, enabled: false });
+  assert.equal(findRuleMatchingIgnoringCase([off], "Vibe x"), undefined);
+  assert.equal(findRuleMatchingIgnoringCase([rule("startsWith", "zzz")], "Vibe x"), undefined);
 });

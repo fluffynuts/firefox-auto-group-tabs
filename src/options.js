@@ -1,4 +1,4 @@
-import { RULE_TYPES, compileRule, findMatchingRule } from "./matcher.js";
+import { RULE_TYPES, compileRule, findMatchingRule, findRuleMatchingIgnoringCase } from "./matcher.js";
 import { loadSettings, saveRules, saveMoveGroupedTabs, newRuleId } from "./settings.js";
 
 const TYPE_LABELS = {
@@ -64,7 +64,7 @@ function renderRow(rule, index) {
   const enabled = el("input", { type: "checkbox", checked: rule.enabled, title: "Enabled" });
   enabled.addEventListener("change", edit("enabled", (n) => n.checked));
 
-  const caseBox = el("input", { type: "checkbox", checked: rule.caseSensitive, title: "Case sensitive" });
+  const caseBox = el("input", { type: "checkbox", checked: rule.caseSensitive, title: "Match case: tick to require exact upper/lower case" });
   caseBox.addEventListener("change", edit("caseSensitive", (n) => n.checked));
 
   const up = el("button", { textContent: "↑", title: "Move up", disabled: index === 0 });
@@ -101,6 +101,13 @@ function render() {
   emptyNote.hidden = rules.length > 0;
 }
 
+function caseHint(title) {
+  const nearMiss = findRuleMatchingIgnoringCase(rules, title);
+  return nearMiss
+    ? `No rule matches, but ${TYPE_LABELS[nearMiss.type]} "${nearMiss.pattern}" would if "Match case" were unticked.`
+    : "No rule matches this title.";
+}
+
 function refreshTry() {
   if (!tryTitle.value) {
     tryResult.textContent = "";
@@ -109,7 +116,7 @@ function refreshTry() {
   const rule = findMatchingRule(rules, tryTitle.value);
   tryResult.textContent = rule
     ? `Matches: ${TYPE_LABELS[rule.type]} "${rule.pattern}" → group "${rule.group}"`
-    : "No rule matches this title.";
+    : caseHint(tryTitle.value);
 }
 
 function sanitiseImported(raw) {
