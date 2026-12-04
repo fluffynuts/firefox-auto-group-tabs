@@ -61,3 +61,5 @@ browser.storage.onChanged.addListener((changes, area) => {
 
 browser.runtime.onStartup.addListener(sweep);
 browser.runtime.onInstalled.addListener(sweep);
+
+browser.action.onClicked.addListener(() => browser.runtime.openOptionsPage());

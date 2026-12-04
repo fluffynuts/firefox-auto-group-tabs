@@ -8,6 +8,9 @@
     "scripts": ["background.js"],
     "type": "module"
   },
+  "action": {
+    "default_title": "Tab Title Grouper settings"
+  },
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
