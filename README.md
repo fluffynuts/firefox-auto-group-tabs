@@ -1,1 +1,54 @@
-# firefox-auto-group-tabs
+# Tab Title Grouper
+
+A Firefox extension that automatically moves tabs into named tab groups based on rules about the tab's title.
+
+For example: any tab whose title starts with `vibe` goes into the group called `vibe`.
+
+## Rules
+
+Open the settings by clicking the extension's toolbar button. Each rule has:
+
+| Field | Meaning |
+|---|---|
+| On | Rule is active |
+| When the title… | `starts with`, `contains`, `ends with`, or `matches regex` |
+| Pattern | The text (or regular expression) to look for |
+| Case-insensitive | Ticked (the default): upper/lower case is ignored |
+| Move to group | The tab group's name |
+
+Rules are checked from the top and the **first match wins**. If the named group does not exist in the tab's window, it is created. Groups are matched by exact name, per window; tabs are never moved between windows. Pinned tabs are never moved.
+
+Saving a rule re-checks all open tabs straight away.
+
+### Option: also move tabs that are already in a group
+
+Off by default: a tab that is already in some group is left alone. When on, a matching tab is moved out of its current group into the rule's group. Note that this applies each time a tab's title changes, so a matching tab you move by hand will be moved back.
+
+### Try a title
+
+Type a tab title into the "Try a title" box to see which rule would catch it, and why a near-miss (such as a case difference) doesn't.
+
+### Backup
+
+Rules can be exported to, and imported from, a JSON file.
+
+## Privacy
+
+The extension reads tab titles locally in order to match them against your rules. It collects and transmits nothing. Your rules are stored in Firefox's extension sync storage; if you use Firefox Sync with add-ons enabled, Firefox itself syncs them between your devices.
+
+Permissions: `tabs` (read tab titles), `tabGroups` (find, create and fill groups), `storage` (save your rules).
+
+Requires Firefox 139 or later (tab groups API).
+
+## Development
+
+```
+npm install
+npm test        # unit tests (node's built-in runner)
+npm run lint    # web-ext lint
+npm run build   # package into dist/
+```
+
+To try it: `about:debugging` → This Firefox → Load Temporary Add-on → pick `src/manifest.json`.
+
+`matcher.js` and `decision.js` are pure and unit-tested; `background.js`, `settings.js` and the options page need Firefox and are checked by hand.
