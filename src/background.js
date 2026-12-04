@@ -6,7 +6,7 @@ import { loadSettings } from "./settings.js";
 // same not-yet-existing group would each create their own copy of it.
 let queue = Promise.resolve();
 const enqueue = (task) => {
-  queue = queue.then(task).catch((e) => console.error("tab-title-grouper:", e));
+  queue = queue.then(task).catch((e) => console.error("auto-tab-grouper:", e));
   return queue;
 };
 

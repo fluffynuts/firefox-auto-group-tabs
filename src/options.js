@@ -188,7 +188,7 @@ document.getElementById("export").addEventListener("click", () => {
   const json = JSON.stringify({ rules: rules.map(({ id, ...rest }) => rest) }, null, 2);
   const link = el("a", {
     href: URL.createObjectURL(new Blob([json], { type: "application/json" })),
-    download: "tab-title-grouper-rules.json"
+    download: "auto-tab-grouper-rules.json"
   });
   link.click();
   URL.revokeObjectURL(link.href);

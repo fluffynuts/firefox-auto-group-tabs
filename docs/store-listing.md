@@ -1,12 +1,12 @@
 # AMO listing text
 
-**Name:** Tab Title Grouper
+**Name:** Auto Tab Grouper
 
 **Summary (max 250 chars):**
 Automatically puts tabs into named tab groups based on their title: starts with, contains, ends with, or a regular expression.
 
 **Description:**
-Tab Title Grouper moves tabs into tab groups for you, according to rules you set.
+Auto Tab Grouper moves tabs into tab groups for you, according to rules you set.
 
 Each rule says "when the tab's title (or domain) starts with / contains / ends with / is / matches regex X, put it in the group called Y". If the group doesn't exist in that window, it is created.
 
