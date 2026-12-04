@@ -1,0 +1,1 @@
+# firefox-auto-group-tabs
