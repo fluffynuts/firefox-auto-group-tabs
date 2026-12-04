@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf } from "../src/matcher.js";
+import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf, domainFromInput } from "../src/matcher.js";
 
 const rule = (type, pattern, extra = {}) => ({
   id: "r", type, pattern, group: "g", caseSensitive: false, enabled: true, ...extra
@@ -167,4 +167,10 @@ test("subjectOf gives no domain for non-web, malformed or missing addresses", ()
   for (const url of ["about:blank", "file:///tmp/x.html", "moz-extension://abc/options.html", "not a url", "", undefined]) {
     assert.equal(subjectOf({ title: "T", url }).domain, "", String(url));
   }
+});
+
+test("domainFromInput accepts a bare domain or a pasted address", () => {
+  assert.equal(domainFromInput("  App.Example.com "), "app.example.com");
+  assert.equal(domainFromInput("https://App.Example.com:8443/a?b=1"), "app.example.com");
+  assert.equal(domainFromInput(""), "");
 });

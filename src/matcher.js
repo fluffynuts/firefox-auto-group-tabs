@@ -12,7 +12,7 @@ const titleSource = {
   regex: (p) => p
 };
 
-const fieldOf = (rule) => rule.field ?? "title";
+export const fieldOf = (rule) => rule.field ?? "title";
 
 /** The values a rule can be matched against, taken from a browser tab. */
 export function subjectOf(tab) {
@@ -28,6 +28,12 @@ function hostnameOf(url) {
   } catch {
     return "";
   }
+}
+
+/** Turns what a user typed or pasted (a bare domain or a full address) into a hostname. */
+export function domainFromInput(text) {
+  const trimmed = text.trim();
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? hostnameOf(trimmed) : trimmed.toLowerCase();
 }
 
 function compileDomain(pattern) {
