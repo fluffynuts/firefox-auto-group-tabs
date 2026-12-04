@@ -1,4 +1,4 @@
-import { findMatchingRule } from "./matcher.js";
+import { findMatchingRule, subjectOf } from "./matcher.js";
 import { decideAction } from "./decision.js";
 import { loadSettings } from "./settings.js";
 
@@ -11,10 +11,7 @@ const enqueue = (task) => {
 };
 
 async function groupTab(tab, settings) {
-  if (!tab.title) {
-    return;
-  }
-  const rule = findMatchingRule(settings.rules, tab.title);
+  const rule = findMatchingRule(settings.rules, subjectOf(tab));
   if (!rule) {
     return;
   }
@@ -50,7 +47,7 @@ browser.tabs.onUpdated.addListener(
   (tabId, changeInfo, tab) => {
     enqueue(async () => groupTab(tab, await loadSettings()));
   },
-  { properties: ["title"] }
+  { properties: ["title", "url"] }
 );
 
 browser.storage.onChanged.addListener((changes, area) => {

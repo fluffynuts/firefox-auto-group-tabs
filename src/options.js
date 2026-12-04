@@ -1,19 +1,28 @@
-import { RULE_TYPES, compileRule, findMatchingRule, findRuleMatchingIgnoringCase } from "./matcher.js";
+import {
+  RULE_FIELDS, TYPES_BY_FIELD, compileRule, domainFromInput, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase
+} from "./matcher.js";
+import { parseImportedRules } from "./import.js";
 import { loadSettings, saveRules, saveMoveGroupedTabs, newRuleId } from "./settings.js";
 
+const FIELD_LABELS = { title: "Tab title", domain: "Domain" };
 const TYPE_LABELS = {
   startsWith: "starts with",
   contains: "contains",
   endsWith: "ends with",
+  domain: "is",
   regex: "matches regex"
 };
+const DOMAIN_HINT = "Exact domain only. Use *.example.com to include example.com and all its subdomains. "
+  + "Rules are checked top to bottom, so put more specific ones higher up.";
 
 const tbody = document.querySelector("#rules tbody");
 const emptyNote = document.getElementById("empty");
 const message = document.getElementById("message");
 const moveGrouped = document.getElementById("moveGrouped");
 const tryTitle = document.getElementById("tryTitle");
-const tryResult = document.getElementById("tryResult");
+const tryTitleResult = document.getElementById("tryTitleResult");
+const tryDomain = document.getElementById("tryDomain");
+const tryDomainResult = document.getElementById("tryDomainResult");
 
 let rules = [];
 
@@ -40,22 +49,44 @@ function refreshValidity(row, rule) {
   const compiled = compileRule(rule);
   row.classList.toggle("invalid", !compiled.ok);
   row.classList.toggle("disabled", !rule.enabled);
-  const errorSlot = row.querySelector(".error");
-  errorSlot.textContent = compiled.ok ? "" : compiled.error;
+  row.querySelector(".error").textContent = compiled.ok ? "" : compiled.error;
+}
+
+function describe(rule) {
+  return `${FIELD_LABELS[fieldOf(rule)].toLowerCase()} ${TYPE_LABELS[rule.type]} "${rule.pattern}" → group "${rule.group}"`;
 }
 
 function renderRow(rule, index) {
-  const edit = (field, read) => (event) => {
-    rule[field] = read(event.target);
+  const isDomain = fieldOf(rule) === "domain";
+  const edit = (property, read) => (event) => {
+    rule[property] = read(event.target);
     refreshValidity(row, rule);
     persist().then(refreshTry);
   };
 
-  const typeSelect = el("select", {}, ...RULE_TYPES.map((t) => el("option", { value: t, textContent: TYPE_LABELS[t] })));
+  const fieldSelect = el("select", { ariaLabel: "Match on" },
+    ...RULE_FIELDS.map((f) => el("option", { value: f, textContent: FIELD_LABELS[f] })));
+  fieldSelect.value = fieldOf(rule);
+  fieldSelect.addEventListener("change", () => {
+    rule.field = fieldSelect.value;
+    if (!TYPES_BY_FIELD[rule.field].includes(rule.type)) {
+      rule.type = TYPES_BY_FIELD[rule.field][0];
+    }
+    render();
+    persist().then(refreshTry);
+  });
+
+  const typeSelect = el("select", { ariaLabel: "Condition" },
+    ...TYPES_BY_FIELD[fieldOf(rule)].map((t) => el("option", { value: t, textContent: TYPE_LABELS[t] })));
   typeSelect.value = rule.type;
   typeSelect.addEventListener("change", edit("type", (n) => n.value));
 
-  const pattern = el("input", { type: "text", value: rule.pattern, ariaLabel: "Pattern" });
+  const pattern = el("input", {
+    type: "text",
+    value: rule.pattern,
+    ariaLabel: "Pattern",
+    placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : ""
+  });
   pattern.addEventListener("change", edit("pattern", (n) => n.value));
 
   const group = el("input", { type: "text", value: rule.group, ariaLabel: "Group name" });
@@ -66,8 +97,11 @@ function renderRow(rule, index) {
 
   const caseBox = el("input", {
     type: "checkbox",
-    checked: !rule.caseSensitive,
-    title: "Tick to ignore upper/lower case when matching"
+    checked: isDomain || !rule.caseSensitive,
+    disabled: isDomain,
+    title: isDomain
+      ? "Domain names are never case-sensitive"
+      : "Tick to ignore upper/lower case when matching"
   });
   caseBox.addEventListener("change", edit("caseSensitive", (n) => !n.checked));
 
@@ -84,8 +118,11 @@ function renderRow(rule, index) {
 
   const row = el("tr", {},
     el("td", {}, enabled),
+    el("td", {}, fieldSelect),
     el("td", {}, typeSelect),
-    el("td", {}, pattern, el("p", { className: "error" })),
+    el("td", {}, pattern,
+      isDomain && rule.type === "domain" ? el("p", { className: "hint small", textContent: DOMAIN_HINT }) : "",
+      el("p", { className: "error" })),
     el("td", {}, caseBox),
     el("td", {}, group),
     el("td", { className: "row-actions" }, up, down, del));
@@ -105,44 +142,32 @@ function render() {
   emptyNote.hidden = rules.length > 0;
 }
 
-function caseHint(title) {
-  const nearMiss = findRuleMatchingIgnoringCase(rules, title);
+function explainNoMatch(subject, kind, rulesOfKind) {
+  const nearMiss = findRuleMatchingIgnoringCase(rulesOfKind, subject);
   return nearMiss
-    ? `No rule matches, but ${TYPE_LABELS[nearMiss.type]} "${nearMiss.pattern}" would if "Case-insensitive" were ticked.`
-    : "No rule matches this title.";
+    ? `No rule matches, but ${describe(nearMiss)} would if "Case-insensitive" were ticked.`
+    : `No ${kind} rule matches this ${kind}.`;
+}
+
+function refreshOneTry(input, output, field, subject) {
+  if (!input.value.trim()) {
+    output.textContent = "";
+    return;
+  }
+  const rulesOfKind = rules.filter((r) => fieldOf(r) === field);
+  const rule = findMatchingRule(rulesOfKind, subject);
+  output.textContent = rule
+    ? `Matches: ${describe(rule)}`
+    : explainNoMatch(subject, field === "title" ? "title" : "domain", rulesOfKind);
 }
 
 function refreshTry() {
-  if (!tryTitle.value) {
-    tryResult.textContent = "";
-    return;
-  }
-  const rule = findMatchingRule(rules, tryTitle.value);
-  tryResult.textContent = rule
-    ? `Matches: ${TYPE_LABELS[rule.type]} "${rule.pattern}" → group "${rule.group}"`
-    : caseHint(tryTitle.value);
-}
-
-function sanitiseImported(raw) {
-  const list = Array.isArray(raw) ? raw : raw?.rules;
-  if (!Array.isArray(list)) {
-    throw new Error("expected a list of rules");
-  }
-  const valid = list.filter((r) =>
-    r && RULE_TYPES.includes(r.type) && typeof r.pattern === "string" && typeof r.group === "string");
-  const imported = valid.map((r) => ({
-    id: newRuleId(),
-    type: r.type,
-    pattern: r.pattern,
-    group: r.group.trim(),
-    caseSensitive: r.caseSensitive === true,
-    enabled: r.enabled !== false
-  }));
-  return { imported, skipped: list.length - valid.length };
+  refreshOneTry(tryTitle, tryTitleResult, "title", { title: tryTitle.value });
+  refreshOneTry(tryDomain, tryDomainResult, "domain", { domain: domainFromInput(tryDomain.value) });
 }
 
 document.getElementById("add").addEventListener("click", () => {
-  rules.push({ id: newRuleId(), type: "startsWith", pattern: "", group: "", caseSensitive: false, enabled: true });
+  rules.push({ id: newRuleId(), field: "title", type: "startsWith", pattern: "", group: "", caseSensitive: false, enabled: true });
   render();
   tbody.lastElementChild.querySelector('input[aria-label="Pattern"]').focus();
 });
@@ -157,6 +182,7 @@ moveGrouped.addEventListener("change", async () => {
 });
 
 tryTitle.addEventListener("input", refreshTry);
+tryDomain.addEventListener("input", refreshTry);
 
 document.getElementById("export").addEventListener("click", () => {
   const json = JSON.stringify({ rules: rules.map(({ id, ...rest }) => rest) }, null, 2);
@@ -175,7 +201,7 @@ document.getElementById("import").addEventListener("change", async (event) => {
     return;
   }
   try {
-    const { imported, skipped } = sanitiseImported(JSON.parse(await file.text()));
+    const { imported, skipped } = parseImportedRules(JSON.parse(await file.text()), newRuleId);
     rules.push(...imported);
     render();
     await persist();
