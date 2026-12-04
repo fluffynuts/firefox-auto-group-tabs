@@ -52,3 +52,7 @@ npm run build   # package into dist/
 To try it: `about:debugging` → This Firefox → Load Temporary Add-on → pick `src/manifest.json`.
 
 `matcher.js` and `decision.js` are pure and unit-tested; `background.js`, `settings.js` and the options page need Firefox and are checked by hand.
+
+## License
+
+BSD 2-Clause; see [LICENSE](LICENSE).
