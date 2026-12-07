@@ -1,6 +1,5 @@
-import { evaluationSubject, findMatchingRule } from "./matcher.js";
-import { forget, markSeen, planTab, recordTab } from "./firstload.js";
-import { decideAction } from "./decision.js";
+import { forget, markSeen } from "./firstload.js";
+import { matchTab, placementFor } from "./placement.js";
 import { loadSettings } from "./settings.js";
 
 // Tab updates arrive concurrently; without serialising, two tabs matching the
@@ -21,25 +20,16 @@ const saveState = (state) => browser.storage.session.set({ [STATE_KEY]: state })
 
 async function groupTab(tab, settings) {
   const state = await loadState();
-  const plan = planTab(state, tab);
-  if (plan.skip) {
-    return;
-  }
-  const rule = findMatchingRule(settings.rules, evaluationSubject(tab, plan.firstLoad));
-  const next = recordTab(state, tab, { firstLoad: plan.firstLoad, rule });
-  if (next !== state) {
-    await saveState(next);
+  const { rule, nextState } = matchTab({ tab, state, rules: settings.rules });
+  // Saved before placing the tab: if placing fails the tab still counts as evaluated.
+  if (nextState !== state) {
+    await saveState(nextState);
   }
   if (!rule) {
     return;
   }
   const groups = await browser.tabGroups.query({ windowId: tab.windowId });
-  const action = decideAction({
-    tab,
-    groupName: rule.group,
-    groups,
-    moveGroupedTabs: settings.moveGroupedTabs
-  });
+  const { action } = placementFor({ tab, rule, groups, moveGroupedTabs: settings.moveGroupedTabs });
   if (action.type === "join") {
     await browser.tabs.group({ tabIds: [tab.id], groupId: action.groupId });
   } else if (action.type === "create") {
