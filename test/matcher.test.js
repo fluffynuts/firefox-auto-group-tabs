@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf, subjectFromAddress, domainFromInput, hostOf, cleanDomainPattern } from "../src/matcher.js";
+import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf, subjectFromAddress, hostOf, cleanDomainPattern, DEFAULT_PORTS } from "../src/matcher.js";
 
 const rule = (type, pattern, extra = {}) => ({
   id: "r", type, pattern, group: "g", caseSensitive: false, enabled: true, ...extra
@@ -169,12 +169,6 @@ test("subjectOf gives no domain for non-web, malformed or missing addresses", ()
   }
 });
 
-test("domainFromInput accepts a bare domain or a pasted address", () => {
-  assert.equal(domainFromInput("  App.Example.com "), "app.example.com");
-  assert.equal(domainFromInput("https://App.Example.com:8443/a?b=1"), "app.example.com");
-  assert.equal(domainFromInput(""), "");
-});
-
 test("an invalid rule says which input is at fault", () => {
   assert.equal(compileRule(rule("contains", "")).invalid, "pattern");
   assert.equal(compileRule(rule("regex", "(")).invalid, "pattern");
@@ -283,4 +277,11 @@ test("each problem is reported against its own input, and a good rule has none",
 test("an empty pattern is reported alone; the group is asked for once there is a pattern", () => {
   assert.deepEqual(Object.keys(compileRule(rule("contains", "", { group: "" })).problems), ["pattern"]);
   assert.deepEqual(Object.keys(compileRule(rule("contains", "x", { group: "" })).problems), ["group"]);
+});
+
+test("the default ports are those of http and https, and nothing else counts as a web page", () => {
+  assert.deepEqual(DEFAULT_PORTS, { http: "80", https: "443" });
+  for (const url of ["ftp://example.com/", "constructor://example.com/", "toString://example.com/"]) {
+    assert.deepEqual(subjectOf({ title: "T", url }), { title: "T", domain: "", port: "" }, url);
+  }
 });

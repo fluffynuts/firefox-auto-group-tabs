@@ -1,6 +1,4 @@
-import { compileRule, fieldOf, parseDomainPattern } from "./matcher.js";
-
-const DEFAULT_PORTS = { http: "80", https: "443" };
+import { DEFAULT_PORTS, compileRule, fieldOf, parseDomainPattern } from "./matcher.js";
 const SLASH = String.raw`(?:\\?/)`;
 const AFTER_HOST = new RegExp(String.raw`^(?::([0-9]+))?(?:${SLASH}|\$)`);
 

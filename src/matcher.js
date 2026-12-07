@@ -25,7 +25,7 @@ export function evaluationSubject(tab, firstLoad) {
   return firstLoad && subject.domain ? { ...subject, url: tab.url } : subject;
 }
 
-const DEFAULT_PORTS = { "http:": "80", "https:": "443" };
+export const DEFAULT_PORTS = { http: "80", https: "443" };
 
 /** The values a rule can be matched against, taken from a browser tab. */
 export function subjectOf(tab) {
@@ -39,10 +39,10 @@ export function subjectOf(tab) {
 function webAddressParts(url) {
   try {
     const parsed = new URL(url);
-    const defaultPort = DEFAULT_PORTS[parsed.protocol];
-    return defaultPort === undefined
-      ? { domain: "", port: "" }
-      : { domain: parsed.hostname, port: parsed.port || defaultPort };
+    const scheme = parsed.protocol.slice(0, -1);
+    return Object.hasOwn(DEFAULT_PORTS, scheme)
+      ? { domain: parsed.hostname, port: parsed.port || DEFAULT_PORTS[scheme] }
+      : { domain: "", port: "" };
   } catch {
     return { domain: "", port: "" };
   }
@@ -59,11 +59,6 @@ export function hostOf(url) {
 }
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
-
-/** Turns what a user typed or pasted (a bare domain, host:port, or a full address) into a hostname. */
-export function domainFromInput(text) {
-  return subjectFromAddress(text).domain;
-}
 
 /** Like subjectOf, for text typed into a try box; a bare host has no scheme, so only an explicit port is known. */
 export function subjectFromAddress(text) {
