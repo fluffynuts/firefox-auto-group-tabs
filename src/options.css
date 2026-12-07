@@ -1,14 +1,61 @@
-body { font: 14px system-ui, sans-serif; max-width: 52rem; margin: 1.5rem auto; padding: 0 1rem; }
-table { width: 100%; border-collapse: collapse; }
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --fg: #15141a;
+  --muted: #5b5b66;
+  --border: #ddd;
+  --border-strong: #888;
+  --error: #b00020;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1b22;
+  --fg: #fbfbfe;
+  --muted: #a6a6b3;
+  --border: #3a3944;
+  --border-strong: #6b6a78;
+  --error: #ff8a9a;
+}
+body { font: 14px system-ui, sans-serif; max-width: 60rem; margin: 1.5rem auto; padding: 0 1rem; background: var(--bg); color: var(--fg); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.theme-toggle { cursor: pointer; white-space: nowrap; }
+/* Fixed layout: column widths must not depend on what a row contains, or
+   picking "Domain" (with its hint) squeezes every other control. */
+table { width: 100%; min-width: 50rem; border-collapse: collapse; table-layout: fixed; }
+th:nth-child(1) { width: 2.75rem; }
+th:nth-child(2) { width: calc(7rem + 10px); }
+th:nth-child(3) { width: 8.5rem; }
+th:nth-child(5) { width: 6rem; }
+th:nth-child(6) { width: calc(11rem - 10px); }
+th:nth-child(7) { width: 6.5rem; }
 th { text-align: left; font-weight: 600; padding: 0.25rem; }
 td { padding: 0.25rem; vertical-align: top; }
 td input[type="text"], td select { width: 100%; box-sizing: border-box; }
-#tryTitle, #tryDomain { width: 100%; box-sizing: border-box; }
+#tryTitle, #tryDomain { width: 100%; box-sizing: border-box; font: inherit; }
+.results { list-style: none; padding: 0; margin: 0.25rem 0 0.5rem; }
+label.inline { margin-left: 0.75rem; font-weight: normal; }
+#previewTable { table-layout: fixed; min-width: 0; margin-bottom: 1rem; }
+#previewTable th:nth-child(1) { width: 34%; }
+#previewTable th:nth-child(2) { width: 22%; }
+#previewTable td, #previewTable th { padding: 0.3rem 0.4rem; border-top: 1px solid var(--border); }
+#previewTable td:nth-child(1), #previewTable td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#previewTable td:nth-child(2) { color: var(--muted); }
+/* The summary line is styled as an h2 itself: a real heading inside <summary>
+   makes the disclosure triangle sit on a line of its own. */
+#examples summary { cursor: pointer; font-size: 1.5em; font-weight: bold; margin: 1em 0 0.5em; }
+#exampleTable { table-layout: fixed; min-width: 0; }
+#exampleTable th:nth-child(1) { width: 36%; }
+#exampleTable th:nth-child(2), #exampleTable th:nth-child(3) { width: 32%; }
+#exampleTable td, #exampleTable th { padding: 0.35rem; border-top: 1px solid var(--border); }
+#exampleTable ul { margin: 0; padding-left: 1rem; }
+#exampleTable .note { color: var(--muted); font-size: 12px; margin: 0.2rem 0 0; }
 label[for] { display: block; font-weight: 600; margin-top: 0.5rem; }
-.small { font-size: 12px; margin: 0.15rem 0 0; }
-.hint { color: #666; }
-.error { color: #b00020; font-size: 12px; margin: 0.15rem 0 0; }
-tr.invalid input[type="text"] { border-color: #b00020; }
+.hint { color: var(--muted); }
+.error { color: var(--error); font-size: 12px; margin: 0.15rem 0 0; }
+.error:empty { display: none; }
+input[aria-invalid="true"] { border-color: var(--error); }
 tr.disabled td { opacity: 0.55; }
 .row-actions { white-space: nowrap; }
-label.button { display: inline-block; border: 1px solid #888; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+.row-actions button { vertical-align: middle; }
+.row-actions svg { display: block; }
+label.button { display: inline-block; border: 1px solid var(--border-strong); border-radius: 4px; padding: 2px 8px; cursor: pointer; }

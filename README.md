@@ -4,7 +4,23 @@ A Firefox extension that automatically moves tabs into named tab groups, based o
 
 For example: any tab whose title starts with `vibe` goes into the group called `vibe`; every page on `*.example.com` goes into the group called `work`.
 
-![Auto Tab Grouper settings page](docs/settings-screenshot.png)
+<details open>
+<summary><strong>Light mode</strong></summary>
+
+![The rules table on the settings page, in light mode](docs/screenshots/light-1-rules.png)
+
+![The "Try it out" boxes showing which rule catches each title and domain, in light mode](docs/screenshots/light-2-try-it-out.png)
+
+</details>
+
+<details>
+<summary><strong>Dark mode</strong></summary>
+
+![The rules table on the settings page, in dark mode](docs/screenshots/dark-1-rules.png)
+
+![The "Try it out" boxes showing which rule catches each title and domain, in dark mode](docs/screenshots/dark-2-try-it-out.png)
+
+</details>
 
 ## Rules
 
@@ -31,7 +47,28 @@ Off by default: a tab that is already in some group is left alone. When on, a ma
 
 ### Try it out
 
-"Try a title" and "Try a domain" show which rule would catch what you type (a full address can be pasted into the domain box), and why a near-miss, such as a case difference, doesn't. Each box tests only the rules of its own kind; for a real tab all rules are checked in order.
+"Try some titles" and "Try some domains" take one entry per line (a full address can be pasted into the domain box) and show, for each, which rule would catch it, and why a near-miss, such as a case difference, doesn't. Each box tests only the rules of its own kind; for a real tab all rules are checked in order.
+
+### Preview against your open tabs
+
+The "Preview open tabs" button shows a table (title, domain, what would happen) of the open tabs that match a rule, using the rules as they appear on the page, even if not yet saved. Tick "Also show tabs that don't match any rule" to see the rest. The last column says what would happen:
+
+- ➡️ **Will move to "x"**: it isn't in a group (or is in another group and the option above is ticked). Tabs that aren't in a group move as soon as a rule is saved.
+- ➡️ **Will move to a new "x" group**: the group doesn't exist in that tab's window yet.
+- ✅ **Already in "x"**: nothing to do.
+- ⚠️ **Stays in "y"**: it matches, but is in another group and won't move unless "Also move tabs that are already in a group" is ticked. A newly opened tab would go to "x".
+- 📌 **Pinned**: never moved.
+- ❌ **No rule matches**.
+
+Tab titles are only shown when you press the button.
+
+### Examples
+
+The collapsible "Examples" section shows worked rules, including regular expressions that are looser than they look. Every example on the page is checked against the real matcher by the unit tests.
+
+### Dark mode
+
+The "Dark mode" switch at the top of the settings page changes the page's theme and remembers your choice. Until you choose, it follows your system's light or dark setting.
 
 ### Backup
 

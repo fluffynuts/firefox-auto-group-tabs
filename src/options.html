@@ -3,12 +3,16 @@
 <head>
   <meta charset="utf-8">
   <title>Auto Tab Grouper</title>
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <h1>Auto Tab Grouper</h1>
+  <header class="top">
+    <h1>Auto Tab Grouper</h1>
+    <label class="theme-toggle"><input type="checkbox" id="darkMode"> Dark mode</label>
+  </header>
   <p>Tabs whose title or domain matches a rule are moved into the tab group named in that rule.
-     Rules are checked from the top; the first match wins.</p>
+     Rules are checked from the top and the first match wins, so put more specific rules higher up.</p>
 
   <table id="rules">
     <thead>
@@ -18,6 +22,8 @@
   </table>
   <p id="empty" hidden>No rules yet. Add one below.</p>
   <p><button id="add">Add rule</button></p>
+  <p id="domainHelp" class="hint" hidden>Domains: <code>example.com</code> matches exactly that domain;
+     <code>*.example.com</code> matches <code>example.com</code> and all its subdomains.</p>
 
   <h2>Options</h2>
   <label>
@@ -28,14 +34,36 @@
      again the next time its title changes. Turning this on moves matching tabs straight away.</p>
 
   <h2>Try it out</h2>
-  <p class="hint">Each box tests only the rules of its own kind. For a real tab, all rules are checked
-     top to bottom and the first match wins.</p>
-  <label for="tryTitle">Try a title</label>
-  <input type="text" id="tryTitle" placeholder="Type a tab title to see which rule would match">
-  <p id="tryTitleResult" class="hint"></p>
-  <label for="tryDomain">Try a domain</label>
-  <input type="text" id="tryDomain" placeholder="Type or paste a domain (or an address) to see which rule would match">
-  <p id="tryDomainResult" class="hint"></p>
+  <p class="hint">Type or paste one title or domain per line. Each box tests only the rules of its own kind;
+     for a real tab, all rules are checked top to bottom and the first match wins.</p>
+  <label for="tryTitle">Try some titles</label>
+  <textarea id="tryTitle" rows="3" spellcheck="false" placeholder="One tab title per line"></textarea>
+  <ul id="tryTitleResult" class="results hint"></ul>
+  <label for="tryDomain">Try some domains</label>
+  <textarea id="tryDomain" rows="3" spellcheck="false" placeholder="One domain (or pasted address) per line"></textarea>
+  <ul id="tryDomainResult" class="results hint"></ul>
+
+  <h2>Preview against your open tabs</h2>
+  <p class="hint">See what the rules above would do to the tabs you have open right now, using the rules as
+     shown (even if not yet saved). Tabs that aren't in a group move as soon as a rule is saved; tabs already
+     in another group move only if the option above is ticked. Tab titles appear here only when you ask.</p>
+  <p>
+    <button id="previewButton">Preview open tabs</button>
+    <label class="inline"><input type="checkbox" id="showUnmatched"> Also show tabs that don't match any rule</label>
+  </p>
+  <p id="previewSummary" class="hint"></p>
+  <table id="previewTable" hidden>
+    <thead><tr><th>Title</th><th>Domain</th><th>What would happen</th></tr></thead>
+    <tbody id="previewBody"></tbody>
+  </table>
+
+  <details id="examples">
+    <summary>Examples</summary>
+    <table id="exampleTable">
+      <thead><tr><th>Rule</th><th>Matches</th><th>Does not match</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </details>
 
   <h2>Backup</h2>
   <button id="export">Export rules</button>
