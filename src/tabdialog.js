@@ -104,6 +104,9 @@ export function setUpTabDialog({ onAdd, onError }) {
   });
   byId("dlgCancel").addEventListener("click", () => dialog.close());
 
+  // Any way of closing (Cancel, Add, Escape) fires "close"; the page is scrollable again then.
+  dialog.addEventListener("close", () => document.documentElement.classList.remove("dialog-open"));
+
   const filterBox = byId("tabFilter");
   let openTabs = [];
   let visibleTabs = [];
@@ -169,6 +172,7 @@ export function setUpTabDialog({ onAdd, onError }) {
     group.value = "";
     filterBox.value = "";
     renderList();
+    document.documentElement.classList.add("dialog-open");
     dialog.showModal();
     filterBox.focus();
   });
