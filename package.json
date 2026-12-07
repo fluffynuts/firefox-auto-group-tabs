@@ -5,11 +5,12 @@
   "license": "BSD-2-Clause",
   "type": "module",
   "scripts": {
-    "test": "node --test \"test/*.test.js\"",
+    "test": "node --test \"test/*.test.js\" \"test/ui/*.test.js\"",
     "lint": "web-ext lint --source-dir src",
     "build": "web-ext build --source-dir src --artifacts-dir dist --overwrite-dest"
   },
   "devDependencies": {
+    "jsdom": "^31.0.1",
     "web-ext": "^8.0.0"
   }
 }

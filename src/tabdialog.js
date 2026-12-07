@@ -121,15 +121,19 @@ export function setUpTabDialog({ onAdd, onError }) {
       const title = listedTitle(tab);
       const host = listedHost(tab);
       const radio = el("input", { type: "radio", name: "dlgTab", checked: tab === chosen, ariaLabel: `Select ${title}` });
-      radio.addEventListener("change", () => choose(tab));
+      // A radio click also bubbles to the row, and re-clicking the chosen row must not discard edits.
+      const select = () => {
+        radio.checked = true;
+        if (tab !== chosen) {
+          choose(tab);
+        }
+      };
+      radio.addEventListener("change", select);
       const row = el("tr", {},
         el("td", {}, radio),
         el("td", { textContent: host, title: host }),
         el("td", { textContent: title, title }));
-      row.addEventListener("click", () => {
-        radio.checked = true;
-        choose(tab);
-      });
+      row.addEventListener("click", select);
       return row;
     }));
   };
