@@ -4,9 +4,23 @@ A Firefox extension that automatically moves tabs into named tab groups, based o
 
 For example: any tab whose title starts with `vibe` goes into the group called `vibe`; every page on `*.example.com` goes into the group called `work`.
 
+<details open>
+<summary><strong>Light mode</strong></summary>
+
+![The rules table on the settings page, in light mode](docs/screenshots/light-1-rules.png)
+
+![The "Try it out" boxes showing which rule catches each title and domain, in light mode](docs/screenshots/light-2-try-it-out.png)
+
+</details>
+
+<details>
+<summary><strong>Dark mode</strong></summary>
+
 ![The rules table on the settings page, in dark mode](docs/screenshots/dark-1-rules.png)
 
-![The "Try it out" boxes showing which rule catches each title and domain](docs/screenshots/dark-2-try-it-out.png)
+![The "Try it out" boxes showing which rule catches each title and domain, in dark mode](docs/screenshots/dark-2-try-it-out.png)
+
+</details>
 
 ## Rules
 
