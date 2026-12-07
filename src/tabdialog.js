@@ -1,6 +1,6 @@
-import { RULE_FIELDS, TYPES_BY_FIELD, cleanDomainPattern, compileRule } from "./matcher.js";
+import { compileRule } from "./matcher.js";
 import { el } from "./dom.js";
-import { FIELD_LABELS, TYPE_LABELS } from "./labels.js";
+import { applyCaseRule, cleanDomainOnChange, fieldOptions, showProblems, typeOptions } from "./ruleform.js";
 import { defaultTypeFor, filterTabs, listedHost, listedTitle, selectableTabs, suggestedPattern } from "./tabchoice.js";
 import { newRuleId } from "./settings.js";
 
@@ -25,10 +25,10 @@ export function setUpTabDialog({ onAdd, onError }) {
   // Once the person edits the pattern, switching condition must not overwrite it.
   let patternEdited = false;
 
-  field.replaceChildren(...RULE_FIELDS.map((f) => el("option", { value: f, textContent: FIELD_LABELS[f] })));
+  field.replaceChildren(...fieldOptions());
 
   const fillTypes = () => {
-    type.replaceChildren(...TYPES_BY_FIELD[field.value].map((t) => el("option", { value: t, textContent: TYPE_LABELS[t] })));
+    type.replaceChildren(...typeOptions(field.value));
   };
 
   const currentRule = () => ({
@@ -42,16 +42,12 @@ export function setUpTabDialog({ onAdd, onError }) {
   });
 
   const validate = () => {
-    const isDomain = field.value === "domain";
-    caseBox.checked = isDomain || caseBox.checked;
-    caseBox.disabled = isDomain;
-    caseBox.title = isDomain ? "Domain names are never case-sensitive" : "";
+    applyCaseRule(caseBox, field.value);
     const compiled = compileRule(currentRule());
-    const problem = (which) => compiled.problems?.[which] ?? "";
-    byId("dlgPatternError").textContent = problem("pattern");
-    byId("dlgGroupError").textContent = problem("group");
-    pattern.ariaInvalid = problem("pattern") ? "true" : "false";
-    group.ariaInvalid = problem("group") && group.value !== "" ? "true" : "false";
+    showProblems(
+      compiled,
+      { pattern, patternError: byId("dlgPatternError"), group, groupError: byId("dlgGroupError") },
+      { flagEmptyGroup: false });
     addButton.disabled = !chosen || !compiled.ok;
   };
 
@@ -84,12 +80,7 @@ export function setUpTabDialog({ onAdd, onError }) {
     patternEdited = true;
     validate();
   });
-  pattern.addEventListener("change", () => {
-    if (field.value === "domain" && type.value === "domain") {
-      pattern.value = cleanDomainPattern(pattern.value);
-      validate();
-    }
-  });
+  cleanDomainOnChange(pattern, () => field.value === "domain" && type.value === "domain");
   caseBox.addEventListener("change", validate);
   group.addEventListener("input", validate);
 

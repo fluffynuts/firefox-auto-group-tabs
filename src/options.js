@@ -1,6 +1,7 @@
 import { el } from "./dom.js";
+import { applyCaseRule, cleanDomainOnChange, cleanDomainPaste, fieldOptions, showProblems, typeOptions } from "./ruleform.js";
 import {
-  RULE_FIELDS, TYPES_BY_FIELD, cleanDomainPattern, compileRule, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase, hostOf, subjectFromAddress
+  TYPES_BY_FIELD, compileRule, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase, hostOf, subjectFromAddress
 } from "./matcher.js";
 import { parseImportedRules, serializeRules } from "./import.js";
 import { previewTabs } from "./preview.js";
@@ -101,7 +102,7 @@ function renderRow(rule, index) {
   };
 
   const fieldSelect = el("select", { ariaLabel: "Match on" },
-    ...RULE_FIELDS.map((f) => el("option", { value: f, textContent: FIELD_LABELS[f] })));
+    ...fieldOptions());
   fieldSelect.value = fieldOf(rule);
   fieldSelect.addEventListener("change", () => {
     rule.field = fieldSelect.value;
@@ -113,7 +114,7 @@ function renderRow(rule, index) {
   });
 
   const typeSelect = el("select", { ariaLabel: "Condition" },
-    ...TYPES_BY_FIELD[fieldOf(rule)].map((t) => el("option", { value: t, textContent: TYPE_LABELS[t] })));
+    ...typeOptions(fieldOf(rule)));
   typeSelect.value = rule.type;
   optionField(typeSelect, "type", (n) => n.value);
 
@@ -125,17 +126,8 @@ function renderRow(rule, index) {
     placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : fieldOf(rule) === "url" ? "^https://github\\.com/.+/pull/" : ""
   });
   if (isDomain && rule.type === "domain") {
-    // The URL bar copies as a bare domain but pastes with its scheme.
-    pattern.addEventListener("paste", (event) => {
-      event.preventDefault();
-      const pasted = cleanDomainPattern(event.clipboardData.getData("text"));
-      pattern.setRangeText(pasted, pattern.selectionStart, pattern.selectionEnd, "end");
-      pattern.dispatchEvent(new Event("input"));
-    });
-    pattern.addEventListener("change", () => {
-      pattern.value = cleanDomainPattern(pattern.value);
-      pattern.dispatchEvent(new Event("input"));
-    });
+    cleanDomainPaste(pattern);
+    cleanDomainOnChange(pattern);
   }
 
   textField(pattern, "pattern", (n) => n.value);
@@ -148,14 +140,8 @@ function renderRow(rule, index) {
   const enabled = el("input", { type: "checkbox", checked: rule.enabled, title: "Enabled" });
   optionField(enabled, "enabled", (n) => n.checked);
 
-  const caseBox = el("input", {
-    type: "checkbox",
-    checked: isDomain || !rule.caseSensitive,
-    disabled: isDomain,
-    title: isDomain
-      ? "Domain names are never case-sensitive"
-      : "Tick to ignore upper/lower case when matching"
-  });
+  const caseBox = el("input", { type: "checkbox", checked: !rule.caseSensitive });
+  applyCaseRule(caseBox, fieldOf(rule));
   optionField(caseBox, "caseSensitive", (n) => !n.checked);
 
   const up = el("button", { textContent: "↑", title: "Move up", disabled: index === 0 });
@@ -184,11 +170,7 @@ function renderRow(rule, index) {
 
   function refresh() {
     const compiled = compileRule(rule);
-    const problem = (field) => compiled.problems?.[field] ?? "";
-    patternError.textContent = problem("pattern");
-    groupError.textContent = problem("group");
-    pattern.ariaInvalid = problem("pattern") ? "true" : "false";
-    group.ariaInvalid = problem("group") ? "true" : "false";
+    showProblems(compiled, { pattern, patternError, group, groupError });
     row.classList.toggle("disabled", !rule.enabled);
     updateAddButton();
   }
