@@ -166,3 +166,29 @@ test("a domain rule is never shadowed by a URL rule, and URL rules do not shadow
   assert.equal(shadowedBy(url("^https://github\\.com/"), domain("github.com")), undefined);
   assert.equal(shadowedBy(url("^https://github\\.com/"), rule("title", "contains", "x")), undefined);
 });
+
+test("an unescaped dot in the rule above covers the literal dot below (a common way to write a host)", () => {
+  const loose = url("^https://github.com/.*");
+  assert.equal(shadowedBy(loose, url("^https://github\\.com/.*/pull/.*")), loose);
+  const loosePrefix = url("^https://github.com/");
+  assert.equal(shadowedBy(loosePrefix, url("^https://github\\.com/org/pull")), loosePrefix);
+  assert.equal(shadowedBy(loosePrefix, url("^https://github.com/org/pull")), loosePrefix);
+  const wildcardInside = url("^a.c");
+  assert.equal(shadowedBy(wildcardInside, url("^abc/x")), wildcardInside);
+});
+
+test("the narrower rule above the broader one is the right way round and is not warned about", () => {
+  assert.equal(shadowedBy(url("^https://github\\.com/.*/pull/.*"), url("^https://github.com/.*")), undefined);
+});
+
+test("an unescaped dot in the rule below is not covered by a literal dot above", () => {
+  assert.equal(shadowedBy(url("^https://github\\.com/"), url("^https://github.com/x")), undefined);
+});
+
+test("only plain single characters below are compared against the prefix above", () => {
+  assert.equal(shadowedBy(url("^ab"), url("^a[bc]x")), undefined, "class");
+  assert.equal(shadowedBy(url("^abc"), url("^ab*c")), undefined, "quantified earlier character");
+  assert.equal(shadowedBy(url("^abc"), url("^ab+c")), undefined, "quantified earlier character, one or more");
+  assert.equal(shadowedBy(url("^ab"), url("^a\\dx")), undefined, "escape sequence");
+  assert.equal(shadowedBy(url("^abcd"), url("^abc")), undefined, "shorter below");
+});

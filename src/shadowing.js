@@ -39,46 +39,72 @@ export function pinnedAddress(pattern) {
 }
 
 const METACHARACTERS = String.raw`\^$.*+?()[]{}|`;
+const QUANTIFIERS = "*+?{";
 
 /**
- * The literal text a URL regex is nothing more than a prefix of, as written in
- * the pattern (`^https://github\.com/` and `^https://github\.com/.*` both give
- * `^https://github\.com/`), or null when it is anything else.
+ * Reads the single-character atoms a regex starts with after `^`: a plain
+ * character, an escaped metacharacter or slash (both literal), or an unescaped
+ * `.` (any character), each noting whether a quantifier follows it. Stops at
+ * anything else, such as a class, group or escape sequence. Returns
+ * { atoms, rest } where `rest` is the unread text.
  */
-function literalPrefix(pattern) {
-  const body = pattern.replace(/(?:\.\*)\$?$/, "");
-  if (!body.startsWith("^")) {
-    return null;
-  }
-  for (let i = 1; i < body.length; i++) {
-    const c = body[i];
+function leadingAtoms(pattern, limit = Infinity) {
+  const atoms = [];
+  let i = 1;
+  while (i < pattern.length && atoms.length < limit) {
+    const c = pattern[i];
     if (c === "\\") {
-      if (!METACHARACTERS.includes(body[i + 1]) && body[i + 1] !== "/") {
-        return null;
+      const escaped = pattern[i + 1];
+      if (escaped === undefined || !(METACHARACTERS.includes(escaped) || escaped === "/")) {
+        break;
       }
+      i += 2;
+      atoms.push({ char: escaped, any: false, quantified: QUANTIFIERS.includes(pattern[i] ?? "") });
+    } else if (c === ".") {
       i++;
+      atoms.push({ char: ".", any: true, quantified: QUANTIFIERS.includes(pattern[i] ?? "") });
     } else if (METACHARACTERS.includes(c)) {
-      return null;
+      break;
+    } else {
+      i++;
+      atoms.push({ char: c, any: false, quantified: QUANTIFIERS.includes(pattern[i] ?? "") });
     }
   }
-  return body;
+  return { atoms, rest: pattern.slice(i) };
+}
+
+/**
+ * The atoms a URL regex is nothing more than a prefix of (`^https://github.com/`
+ * and `^https://github.com/.*` give the same), or null when it is anything else.
+ */
+function prefixAtoms(pattern) {
+  if (!pattern.startsWith("^")) {
+    return null;
+  }
+  const body = pattern.replace(/(?<!\\)\.\*\$?$/, "");
+  const { atoms, rest } = leadingAtoms(body);
+  return rest === "" ? atoms : null;
 }
 
 /** Every address `below` matches is one `above` matches too, for two URL rules. */
 function urlCoversUrl(above, below) {
-  const fold = (text) => (above.caseSensitive ? text : text.toLowerCase());
   if (above.caseSensitive && !below.caseSensitive) {
     return false;
   }
   if (above.pattern === below.pattern) {
     return true;
   }
-  const prefix = literalPrefix(above.pattern);
-  if (prefix === null || below.pattern.includes("|") || !fold(below.pattern).startsWith(fold(prefix))) {
+  const prefix = prefixAtoms(above.pattern);
+  if (prefix === null || prefix.length === 0 || !below.pattern.startsWith("^") || below.pattern.includes("|")) {
     return false;
   }
-  // A quantifier right after the prefix would apply to its last character.
-  return !"*?{".includes(below.pattern[prefix.length] ?? "");
+  const { atoms } = leadingAtoms(below.pattern, prefix.length);
+  // A quantifier after a compared atom could repeat or drop it.
+  if (atoms.length < prefix.length || atoms.some((atom) => atom.quantified)) {
+    return false;
+  }
+  const fold = (char) => (above.caseSensitive ? char : char.toLowerCase());
+  return prefix.every((high, i) => high.any || (!atoms[i].any && fold(atoms[i].char) === fold(high.char)));
 }
 
 /** Every address `below` matches is on a host `above` matches, for a domain rule above a URL rule. */
