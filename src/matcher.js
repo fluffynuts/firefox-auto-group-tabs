@@ -86,15 +86,24 @@ export function cleanDomainPattern(text) {
 const PORT = /^[1-9][0-9]{0,4}$/;
 const DOMAIN_ERROR = "Enter just a domain such as example.com, or *.example.com to include its subdomains, optionally followed by :port; use \"matches regex\" for anything else";
 
-function compileDomain(pattern) {
-  const parts = pattern.trim().toLowerCase().split(":");
-  const [host, port, ...extra] = parts;
+/** `[*.]host[:port]` as { base, subdomains, port }, or null when it isn't one. */
+export function parseDomainPattern(pattern) {
+  const [host, port, ...extra] = pattern.trim().toLowerCase().split(":");
   const subdomains = host.startsWith("*.");
   const base = subdomains ? host.slice(2) : host;
   const portInvalid = port !== undefined && (!PORT.test(port) || Number(port) > 65535);
   if (!base || /[^a-z0-9.-]/.test(base) || extra.length > 0 || portInvalid) {
+    return null;
+  }
+  return { base, subdomains, port };
+}
+
+function compileDomain(pattern) {
+  const parsed = parseDomainPattern(pattern);
+  if (!parsed) {
     return { ok: false, invalid: "pattern", error: DOMAIN_ERROR };
   }
+  const { base, subdomains, port } = parsed;
   const hostMatches = subdomains
     ? (domain) => domain === base || domain.endsWith(`.${base}`)
     : (domain) => domain === base;

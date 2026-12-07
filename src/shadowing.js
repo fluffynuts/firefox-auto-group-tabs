@@ -1,4 +1,4 @@
-import { compileRule, fieldOf } from "./matcher.js";
+import { compileRule, fieldOf, parseDomainPattern } from "./matcher.js";
 
 const DEFAULT_PORTS = { http: "80", https: "443" };
 const SLASH = String.raw`(?:\\?/)`;
@@ -38,29 +38,98 @@ export function pinnedAddress(pattern) {
   return { host: host.toLowerCase(), port: after[1] ?? (schemeOptional ? undefined : DEFAULT_PORTS[scheme[1]]) };
 }
 
+const METACHARACTERS = String.raw`\^$.*+?()[]{}|`;
+
 /**
- * URL rules that a domain rule above them already catches the same site for,
- * so they could never be reached: Map of URL rule id to that domain rule.
+ * The literal text a URL regex is nothing more than a prefix of, as written in
+ * the pattern (`^https://github\.com/` and `^https://github\.com/.*` both give
+ * `^https://github\.com/`), or null when it is anything else.
+ */
+function literalPrefix(pattern) {
+  const body = pattern.replace(/(?:\.\*)\$?$/, "");
+  if (!body.startsWith("^")) {
+    return null;
+  }
+  for (let i = 1; i < body.length; i++) {
+    const c = body[i];
+    if (c === "\\") {
+      if (!METACHARACTERS.includes(body[i + 1]) && body[i + 1] !== "/") {
+        return null;
+      }
+      i++;
+    } else if (METACHARACTERS.includes(c)) {
+      return null;
+    }
+  }
+  return body;
+}
+
+/** Every address `below` matches is one `above` matches too, for two URL rules. */
+function urlCoversUrl(above, below) {
+  const fold = (text) => (above.caseSensitive ? text : text.toLowerCase());
+  if (above.caseSensitive && !below.caseSensitive) {
+    return false;
+  }
+  if (above.pattern === below.pattern) {
+    return true;
+  }
+  const prefix = literalPrefix(above.pattern);
+  if (prefix === null || below.pattern.includes("|") || !fold(below.pattern).startsWith(fold(prefix))) {
+    return false;
+  }
+  // A quantifier right after the prefix would apply to its last character.
+  return !"*?{".includes(below.pattern[prefix.length] ?? "");
+}
+
+/** Every address `below` matches is on a host `above` matches, for a domain rule above a URL rule. */
+function domainCoversUrl(above, below) {
+  const pinned = pinnedAddress(below.pattern);
+  const compiled = compileRule(above);
+  return pinned !== null && compiled.ok && compiled.test(pinned.host, { port: pinned.port });
+}
+
+/** Every host (and port) `below` matches is one `above` matches, for two domain rules. */
+function domainCoversDomain(above, below) {
+  if (above.type === "regex") {
+    if (below.type === "regex") {
+      return above.pattern === below.pattern;
+    }
+    // A regex sees only the host name, so a plain host is covered whatever its port.
+    const lower = parseDomainPattern(below.pattern);
+    return !lower.subdomains && compileRule(above).test(lower.base);
+  }
+  if (below.type === "regex") {
+    return false;
+  }
+  const high = parseDomainPattern(above.pattern);
+  const low = parseDomainPattern(below.pattern);
+  const hostCovered = high.subdomains
+    ? low.base === high.base || low.base.endsWith(`.${high.base}`)
+    : !low.subdomains && low.base === high.base;
+  return hostCovered && (high.port === undefined || high.port === low.port);
+}
+
+// What each kind of rule can be shadowed by, from the kind of rule above it.
+const COVERS = {
+  url: { domain: domainCoversUrl, url: urlCoversUrl },
+  domain: { domain: domainCoversDomain }
+};
+
+/**
+ * Rules that a rule above them already catches everything for, so they could
+ * never be reached: Map of rule id to the first rule above that makes it so.
  * Only reports what it can prove; title rules and anything it cannot reason
  * about are left alone.
  */
 export function findShadowedRules(rules) {
   const shadowed = new Map();
   rules.forEach((rule, index) => {
-    if (!rule.enabled || fieldOf(rule) !== "url" || !compileRule(rule).ok) {
+    const coverers = COVERS[fieldOf(rule)];
+    if (!rule.enabled || !coverers || !compileRule(rule).ok) {
       return;
     }
-    const pinned = pinnedAddress(rule.pattern);
-    if (!pinned) {
-      return;
-    }
-    const blocker = rules.slice(0, index).find((above) => {
-      if (!above.enabled || fieldOf(above) !== "domain") {
-        return false;
-      }
-      const compiled = compileRule(above);
-      return compiled.ok && compiled.test(pinned.host, { port: pinned.port });
-    });
+    const blocker = rules.slice(0, index).find((above) =>
+      above.enabled && compileRule(above).ok && coverers[fieldOf(above)]?.(above, rule));
     if (blocker) {
       shadowed.set(rule.id, blocker);
     }

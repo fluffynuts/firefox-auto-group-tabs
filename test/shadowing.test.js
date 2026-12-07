@@ -71,10 +71,10 @@ test("disabled or invalid rules neither shadow nor get warned about", () => {
   assert.equal(findShadowedRules([domain("github.com"), url("(")]).size, 0);
 });
 
-test("title rules and rules above that cannot be compared are never reported", () => {
+test("a title rule above never shadows anything, and title rules are never reported", () => {
   const u = url("^https://github\\.com/pull");
   assert.equal(findShadowedRules([rule("title", "contains", "GitHub"), u]).size, 0);
-  assert.equal(findShadowedRules([url("^https://github\\.com/"), u]).size, 0);
+  assert.equal(findShadowedRules([rule("title", "contains", "GitHub"), rule("title", "contains", "Hub")]).size, 0);
 });
 
 test("the shadowing rule that actually wins, the first from the top, is the one named", () => {
@@ -82,4 +82,87 @@ test("the shadowing rule that actually wins, the first from the top, is the one 
   const second = domain("*.github.com");
   const u = url("^https://github\\.com/pull");
   assert.equal(findShadowedRules([first, second, u]).get(u.id), first);
+});
+
+const shadowedBy = (above, below) => findShadowedRules([above, below]).get(below.id);
+const regexDomain = (pattern, extra) => rule("domain", "regex", pattern, extra);
+
+test("a wildcard domain rule shadows narrower domain rules under it, but not wider ones", () => {
+  const wide = domain("*.example.com");
+  assert.equal(shadowedBy(wide, domain("app.example.com")), wide);
+  assert.equal(shadowedBy(wide, domain("*.app.example.com")), wide);
+  assert.equal(shadowedBy(wide, domain("example.com")), wide);
+  assert.equal(shadowedBy(domain("example.com"), domain("*.example.com")), undefined);
+  assert.equal(shadowedBy(domain("app.example.com"), domain("*.example.com")), undefined);
+  assert.equal(shadowedBy(domain("*.app.example.com"), domain("*.example.com")), undefined);
+  assert.equal(shadowedBy(domain("*.example.com"), domain("example.org")), undefined);
+  assert.equal(shadowedBy(domain("*.example.com"), domain("notexample.com")), undefined);
+});
+
+test("an identical domain rule below is shadowed", () => {
+  const first = domain("example.com");
+  assert.equal(shadowedBy(first, domain("EXAMPLE.com")), first);
+});
+
+test("domain ports: no port above covers any port below, a port covers only that port", () => {
+  const any = domain("example.com");
+  assert.equal(shadowedBy(any, domain("example.com:8080")), any);
+  assert.equal(shadowedBy(domain("example.com:8080"), domain("example.com")), undefined);
+  const exact = domain("example.com:8080");
+  assert.equal(shadowedBy(exact, domain("example.com:8080")), exact);
+  assert.equal(shadowedBy(exact, domain("example.com:9090")), undefined);
+  assert.equal(shadowedBy(exact, domain("*.example.com:8080")), undefined);
+  const wideOnPort = domain("*.example.com:8080");
+  assert.equal(shadowedBy(wideOnPort, domain("app.example.com:8080")), wideOnPort);
+  assert.equal(shadowedBy(wideOnPort, domain("app.example.com")), undefined);
+});
+
+test("a domain regex shadows a plain host it matches, whatever its port, but not wildcards", () => {
+  const re = regexDomain("^app\\.");
+  assert.equal(shadowedBy(re, domain("app.example.com")), re);
+  assert.equal(shadowedBy(re, domain("app.example.com:8080")), re);
+  assert.equal(shadowedBy(re, domain("www.example.com")), undefined);
+  assert.equal(shadowedBy(re, domain("*.app.example.com")), undefined);
+});
+
+test("domain regexes are compared only when identical; a plain rule above a regex shadows nothing", () => {
+  const re = regexDomain("^app\\.");
+  assert.equal(shadowedBy(re, regexDomain("^app\\.")), re);
+  assert.equal(shadowedBy(re, regexDomain("^app\\.x")), undefined);
+  assert.equal(shadowedBy(domain("app.example.com"), regexDomain("^app\\.example\\.com$")), undefined);
+});
+
+test("an identical URL rule below is shadowed, unless that would change its case sensitivity", () => {
+  const first = url("^https://github\\.com/pull/\\d+");
+  assert.equal(shadowedBy(first, url("^https://github\\.com/pull/\\d+")), first);
+  assert.equal(shadowedBy(url("^x", { caseSensitive: true }), url("^x", { caseSensitive: false })), undefined);
+  const insensitive = url("^x", { caseSensitive: false });
+  assert.equal(shadowedBy(insensitive, url("^x", { caseSensitive: true })), insensitive);
+});
+
+test("a URL rule that is only a literal prefix shadows URL rules that begin with the same prefix", () => {
+  const broad = url("^https://github\\.com/");
+  assert.equal(shadowedBy(broad, url("^https://github\\.com/org/.*/pull/\\d+")), broad);
+  const withTail = url("^https://github\\.com/.*");
+  assert.equal(shadowedBy(withTail, url("^https://github\\.com/org/pull")), withTail);
+  const withAnchoredTail = url("^https://github\\.com/.*$");
+  assert.equal(shadowedBy(withAnchoredTail, url("^https://github\\.com/org/pull")), withAnchoredTail);
+  const insensitive = url("^HTTPS://github\\.com/");
+  assert.equal(shadowedBy(insensitive, url("^https://github\\.com/x")), insensitive);
+});
+
+test("URL prefixes are not compared when that could be wrong", () => {
+  const broad = url("^https://github\\.com/org/");
+  assert.equal(shadowedBy(broad, url("^https://github\\.com/")), undefined, "narrower above wider");
+  assert.equal(shadowedBy(broad, url("^https://github\\.com/org/x|^https://other\\.com/")), undefined, "alternation below");
+  assert.equal(shadowedBy(url("^https://github\\.com/"), url("^https://github\\.com/?x")), undefined, "quantified last character");
+  assert.equal(shadowedBy(url("^https://github\\.com/$"), url("^https://github\\.com/x")), undefined, "exact match above");
+  assert.equal(shadowedBy(url("https://github\\.com/"), url("^https://github\\.com/x")), undefined, "unanchored above");
+  assert.equal(shadowedBy(url("^https://(github|gitlab)\\.com/"), url("^https://github\\.com/x")), undefined, "group above");
+  assert.equal(shadowedBy(url("^https://github\\.com/", { caseSensitive: true }), url("^HTTPS://github\\.com/x", { caseSensitive: false })), undefined, "case-sensitive above");
+});
+
+test("a domain rule is never shadowed by a URL rule, and URL rules do not shadow title rules", () => {
+  assert.equal(shadowedBy(url("^https://github\\.com/"), domain("github.com")), undefined);
+  assert.equal(shadowedBy(url("^https://github\\.com/"), rule("title", "contains", "x")), undefined);
 });
