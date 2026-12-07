@@ -22,3 +22,16 @@ export function suggestedPattern(tab, field, type) {
   }
   return hostOf(tab.url ?? "");
 }
+
+/** The text the tab list shows for a tab: its host and its title. */
+export const listedHost = (tab) => hostOf(tab.url) || tab.url;
+export const listedTitle = (tab) => tab.title || tab.url;
+
+/** Tabs whose listed host or title contains every word typed, ignoring case. */
+export function filterTabs(tabs, text) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  return tabs.filter((tab) => {
+    const listed = `${listedHost(tab)}\n${listedTitle(tab)}`.toLowerCase();
+    return words.every((word) => listed.includes(word));
+  });
+}

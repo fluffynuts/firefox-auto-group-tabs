@@ -32,6 +32,8 @@
     <h2 id="tabDialogTitle">Select a tab</h2>
     <p class="hint">Pick one of your open tabs to build a rule from. Firefox's own pages and this extension's pages are not listed.</p>
     <p id="tabDialogEmpty" class="hint" hidden>No suitable tabs are open.</p>
+    <input type="text" id="tabFilter" placeholder="Filter by domain or title" aria-label="Filter tabs" spellcheck="false" autocomplete="off">
+    <p id="tabFilterEmpty" class="hint" hidden>No tabs match the filter.</p>
     <div class="tab-list"><table id="tabDialogTable" hidden>
       <thead><tr><th></th><th>Domain</th><th>Title</th></tr></thead>
       <tbody></tbody>

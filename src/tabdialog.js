@@ -1,6 +1,6 @@
-import { RULE_FIELDS, TYPES_BY_FIELD, cleanDomainPattern, compileRule, hostOf } from "./matcher.js";
+import { RULE_FIELDS, TYPES_BY_FIELD, cleanDomainPattern, compileRule } from "./matcher.js";
 import { FIELD_LABELS, TYPE_LABELS } from "./labels.js";
-import { defaultTypeFor, selectableTabs, suggestedPattern } from "./tabchoice.js";
+import { defaultTypeFor, filterTabs, listedHost, listedTitle, selectableTabs, suggestedPattern } from "./tabchoice.js";
 import { newRuleId } from "./settings.js";
 
 const byId = (id) => document.getElementById(id);
@@ -104,25 +104,21 @@ export function setUpTabDialog({ onAdd, onError }) {
   });
   byId("dlgCancel").addEventListener("click", () => dialog.close());
 
-  byId("selectTab").addEventListener("click", async () => {
-    let tabs;
-    try {
-      tabs = selectableTabs(await browser.tabs.query({}));
-    } catch (e) {
-      onError(`Could not read open tabs: ${e.message}`);
-      return;
-    }
-    chosen = null;
-    form.hidden = true;
-    addButton.disabled = true;
-    group.value = "";
-    byId("tabDialogEmpty").hidden = tabs.length > 0;
-    table.hidden = tabs.length === 0;
-    table.tBodies[0].replaceChildren(...tabs.map((tab) => {
-      const radio = el("input", { type: "radio", name: "dlgTab", ariaLabel: `Select ${tab.title || tab.url}` });
+  const filterBox = byId("tabFilter");
+  let openTabs = [];
+  let visibleTabs = [];
+
+  const renderList = () => {
+    visibleTabs = filterTabs(openTabs, filterBox.value);
+    byId("tabDialogEmpty").hidden = openTabs.length > 0;
+    byId("tabFilterEmpty").hidden = openTabs.length === 0 || visibleTabs.length > 0;
+    filterBox.hidden = openTabs.length === 0;
+    table.hidden = visibleTabs.length === 0;
+    table.tBodies[0].replaceChildren(...visibleTabs.map((tab) => {
+      const title = listedTitle(tab);
+      const host = listedHost(tab);
+      const radio = el("input", { type: "radio", name: "dlgTab", checked: tab === chosen, ariaLabel: `Select ${title}` });
       radio.addEventListener("change", () => choose(tab));
-      const host = hostOf(tab.url) || tab.url;
-      const title = tab.title || tab.url;
       const row = el("tr", {},
         el("td", {}, radio),
         el("td", { textContent: host, title: host }),
@@ -133,6 +129,47 @@ export function setUpTabDialog({ onAdd, onError }) {
       });
       return row;
     }));
+  };
+
+  // One match left is almost certainly the one wanted; picking it saves a click,
+  // but never replaces what the person has already chosen and may have edited.
+  filterBox.addEventListener("input", () => {
+    renderList();
+    if (visibleTabs.length === 1 && visibleTabs[0] !== chosen) {
+      choose(visibleTabs[0]);
+      renderList();
+    }
+  });
+  filterBox.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && filterBox.value !== "") {
+      // Only the first Escape clears; with nothing to clear, Escape closes the dialog as usual.
+      event.preventDefault();
+      filterBox.value = "";
+      renderList();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      if (visibleTabs.length === 1) {
+        choose(visibleTabs[0]);
+        renderList();
+        group.focus();
+      }
+    }
+  });
+
+  byId("selectTab").addEventListener("click", async () => {
+    try {
+      openTabs = selectableTabs(await browser.tabs.query({}));
+    } catch (e) {
+      onError(`Could not read open tabs: ${e.message}`);
+      return;
+    }
+    chosen = null;
+    form.hidden = true;
+    addButton.disabled = true;
+    group.value = "";
+    filterBox.value = "";
+    renderList();
     dialog.showModal();
+    filterBox.focus();
   });
 }

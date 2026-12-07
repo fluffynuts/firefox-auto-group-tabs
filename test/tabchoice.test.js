@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { selectableTabs, suggestedPattern, defaultTypeFor } from "../src/tabchoice.js";
+import { selectableTabs, suggestedPattern, defaultTypeFor, filterTabs } from "../src/tabchoice.js";
 import { compileRule, findMatchingRule, subjectOf } from "../src/matcher.js";
 
 const tab = (url, title = "T", extra = {}) => ({ id: 1, url, title, ...extra });
@@ -55,4 +55,30 @@ test("no suggestion for a domain rule on a page without a domain", () => {
 test("each field starts with its first condition, titles with starts with", () => {
   assert.equal(defaultTypeFor("title"), "startsWith");
   assert.equal(defaultTypeFor("domain"), "domain");
+});
+
+const sample = [
+  tab("https://app.example.com/feed", "Home Feed", { id: 1 }),
+  tab("http://localhost:7263/", "Yumbi Dev", { id: 2 }),
+  tab("https://github.com/org/repo/pull/12", "Fix the thing by Someone · Pull Request #12", { id: 3 })
+];
+
+test("filterTabs with no text keeps every tab", () => {
+  assert.deepEqual(filterTabs(sample, "").map((t) => t.id), [1, 2, 3]);
+  assert.deepEqual(filterTabs(sample, "   ").map((t) => t.id), [1, 2, 3]);
+});
+
+test("filterTabs matches the title or the domain, ignoring case", () => {
+  assert.deepEqual(filterTabs(sample, "yumbi").map((t) => t.id), [2]);
+  assert.deepEqual(filterTabs(sample, "GITHUB").map((t) => t.id), [3]);
+  assert.deepEqual(filterTabs(sample, "localhost:7263").map((t) => t.id), [2]);
+});
+
+test("filterTabs requires every word, each in the title or the domain", () => {
+  assert.deepEqual(filterTabs(sample, "github pull").map((t) => t.id), [3]);
+  assert.deepEqual(filterTabs(sample, "github feed").map((t) => t.id), []);
+});
+
+test("filterTabs does not match the path of the address, only what the list shows", () => {
+  assert.deepEqual(filterTabs(sample, "repo/pull").map((t) => t.id), []);
 });
