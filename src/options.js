@@ -1,3 +1,4 @@
+import { el } from "./dom.js";
 import {
   RULE_FIELDS, TYPES_BY_FIELD, cleanDomainPattern, compileRule, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase, hostOf, subjectFromAddress
 } from "./matcher.js";
@@ -32,12 +33,6 @@ const tryDomainResult = document.getElementById("tryDomainResult");
 let rules = [];
 let openGroupList = [];
 let warningCells = new Map();
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
 
 function trashIcon() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

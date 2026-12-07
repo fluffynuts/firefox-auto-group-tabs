@@ -1,15 +1,10 @@
 import { RULE_FIELDS, TYPES_BY_FIELD, cleanDomainPattern, compileRule } from "./matcher.js";
+import { el } from "./dom.js";
 import { FIELD_LABELS, TYPE_LABELS } from "./labels.js";
 import { defaultTypeFor, filterTabs, listedHost, listedTitle, selectableTabs, suggestedPattern } from "./tabchoice.js";
 import { newRuleId } from "./settings.js";
 
 const byId = (id) => document.getElementById(id);
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
 
 /**
  * Wires the "Select tab…" dialog: pick an open tab, adjust the suggested rule, add it.
