@@ -45,6 +45,14 @@ test("a near miss says which rule would match if case were ignored", () => {
 test("a shadowed rule's warning names the rule above and says to move this one up", () => {
   const above = rule("domain", "domain", "github.com");
   assert.equal(
-    shadowWarning(above),
+    shadowWarning(above, { ...above, group: "other" }),
     '⚠️ This rule never takes effect: domain is "github.com", above it, already catches these tabs. Move this rule above it.');
+});
+
+test("when the rule above sends tabs to the same group, the warning calls the rule redundant, not dead", () => {
+  const above = rule("domain", "domain", "github.com", "dev");
+  const below = rule("url", "regex", "^https://github\\.com/x", "dev");
+  assert.equal(
+    shadowWarning(above, below),
+    '⚠️ This rule is redundant: domain is "github.com", above it, already catches these tabs, and sends them to the same group. If you meant another group, check the group name or move this rule above it.');
 });

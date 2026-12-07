@@ -197,7 +197,7 @@ function refreshShadowWarnings() {
     const blocker = shadowed.get(rule.id);
     const cell = warningCells.get(rule.id);
     if (cell) {
-      cell.textContent = blocker ? shadowWarning(blocker) : "";
+      cell.textContent = blocker ? shadowWarning(blocker, rule) : "";
     }
   }
 }
