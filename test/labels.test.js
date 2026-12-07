@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchLine, nearMissText, ruleSummary } from "../src/labels.js";
+import { matchLine, nearMissText, ruleSummary, shadowWarning } from "../src/labels.js";
 import { TYPES_BY_FIELD } from "../src/matcher.js";
 
 const rule = (field, type, pattern, group = "social") => ({ field, type, pattern, group });
@@ -40,4 +40,11 @@ test("a near miss says which rule would match if case were ignored", () => {
   assert.equal(
     nearMissText(rule("title", "startsWith", "vibe")),
     'no rule matches, but tab title starts with "vibe" would if "Case-insensitive" were ticked');
+});
+
+test("a shadowed rule's warning names the rule above and says to move this one up", () => {
+  const above = rule("domain", "domain", "github.com");
+  assert.equal(
+    shadowWarning(above),
+    '⚠️ This rule never takes effect: domain is "github.com", above it, already catches these tabs. Move this rule above it.');
 });

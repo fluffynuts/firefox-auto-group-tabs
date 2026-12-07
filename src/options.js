@@ -6,7 +6,8 @@ import { previewTabs } from "./preview.js";
 import { EXAMPLES } from "./examples.js";
 import { groupSuggestions } from "./groups.js";
 import { setUpTabDialog } from "./tabdialog.js";
-import { FIELD_LABELS, TYPE_LABELS, matchLine, nearMissText } from "./labels.js";
+import { FIELD_LABELS, TYPE_LABELS, matchLine, nearMissText, shadowWarning } from "./labels.js";
+import { findShadowedRules } from "./shadowing.js";
 import { loadSettings, saveRules, saveMoveGroupedTabs, newRuleId } from "./settings.js";
 
 const tbody = document.querySelector("#rules tbody");
@@ -30,6 +31,7 @@ const tryDomainResult = document.getElementById("tryDomainResult");
 
 let rules = [];
 let openGroupList = [];
+let warningCells = new Map();
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -86,6 +88,7 @@ function renderRow(rule, index) {
   const track = (property, read) => (event) => {
     rule[property] = read(event.target);
     refresh();
+    refreshShadowWarnings();
     refreshTry();
   };
   const textField = (input, property, read) => {
@@ -172,12 +175,14 @@ function renderRow(rule, index) {
   });
 
   const patternError = el("p", { className: "error" });
+  const shadowNote = el("p", { className: "warning" });
+  warningCells.set(rule.id, shadowNote);
   const groupError = el("p", { className: "error" });
   const row = el("tr", {},
     el("td", {}, enabled),
     el("td", {}, fieldSelect),
     el("td", {}, typeSelect),
-    el("td", {}, pattern, patternError),
+    el("td", {}, pattern, patternError, shadowNote),
     el("td", {}, caseBox),
     el("td", {}, group, groupError),
     el("td", { className: "row-actions" }, up, down, del));
@@ -207,9 +212,24 @@ function refreshGroupSuggestions() {
   groupNames.replaceChildren(...groupSuggestions(rules, openGroupList).map((name) => el("option", { value: name })));
 }
 
+// Whether a rule can ever be reached depends on the rules above it, so after any
+// change every row's warning is recomputed, not just the edited row's.
+function refreshShadowWarnings() {
+  const shadowed = findShadowedRules(rules);
+  for (const rule of rules) {
+    const blocker = shadowed.get(rule.id);
+    const cell = warningCells.get(rule.id);
+    if (cell) {
+      cell.textContent = blocker ? shadowWarning(blocker) : "";
+    }
+  }
+}
+
 function render() {
   refreshGroupSuggestions();
+  warningCells = new Map();
   tbody.replaceChildren(...rules.map(renderRow));
+  refreshShadowWarnings();
   emptyNote.hidden = rules.length > 0;
   domainHelp.hidden = !rules.some((rule) => fieldOf(rule) === "domain");
   urlHelp.hidden = !rules.some((rule) => fieldOf(rule) === "url");

@@ -55,7 +55,7 @@ A `URL` rule has one condition, `matches regex`, tested against the whole addres
 
 URL rules are different from title and domain rules in *when* they apply. They are checked only when a tab first shows a web page: a new tab, a ctrl- or shift-clicked link, a link opened from another app, a URL typed into a fresh tab. Clicking a link inside a tab never regroups it, which would be surprising. A tab placed by a URL rule is afterwards left alone by every other rule, so a later title change cannot pull it into a broader group. Tabs that are already open when you save rules or start Firefox are not swept by URL rules, and neither the preview nor the try-it-out boxes include them.
 
-Rules are still one ordered list where the first match wins; URL rules have no extra priority, so put one above a broader domain rule if it should win on a tab's first load. When Firefox restores tabs at startup they may count as first loads.
+Rules are still one ordered list where the first match wins; URL rules have no extra priority, so put one above a broader domain rule if it should win on a tab's first load. When a URL rule sits below a domain rule that already catches the same site (for example `github.com` above `^https://github\\.com/.*/pull/`), the settings page warns that it never takes effect and says to move it up. The warning appears only when it can be sure: the URL regex must start `^https://` or `^http://` with a fully literal host followed by `/`, `:` or `$`, and the domain rule above must be enabled and match that host. When Firefox restores tabs at startup they may count as first loads.
 
 ### Try it out
 

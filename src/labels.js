@@ -21,3 +21,8 @@ export function matchLine(text, rule) {
 export function nearMissText(rule) {
   return `no rule matches, but ${ruleSummary(rule)} would if "Case-insensitive" were ticked`;
 }
+
+/** Shown on a URL rule that a rule above it already catches the same tabs for. */
+export function shadowWarning(blocker) {
+  return `⚠️ This rule never takes effect: ${ruleSummary(blocker)}, above it, already catches these tabs. Move this rule above it.`;
+}
