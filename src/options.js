@@ -12,13 +12,13 @@ const TYPE_LABELS = {
   domain: "is",
   regex: "matches regex"
 };
-const DOMAIN_HINT = "Exact domain only. Use *.example.com to include example.com and all its subdomains. "
-  + "Rules are checked top to bottom, so put more specific ones higher up.";
+const DOMAIN_HINT = "*.example.com also covers all subdomains.";
 
 const tbody = document.querySelector("#rules tbody");
 const emptyNote = document.getElementById("empty");
 const message = document.getElementById("message");
 const moveGrouped = document.getElementById("moveGrouped");
+const addButton = document.getElementById("add");
 const tryTitle = document.getElementById("tryTitle");
 const tryTitleResult = document.getElementById("tryTitleResult");
 const tryDomain = document.getElementById("tryDomain");
@@ -45,11 +45,10 @@ async function persist() {
   }
 }
 
-function refreshValidity(row, rule) {
-  const compiled = compileRule(rule);
-  row.classList.toggle("invalid", !compiled.ok);
-  row.classList.toggle("disabled", !rule.enabled);
-  row.querySelector(".error").textContent = compiled.ok ? "" : compiled.error;
+function updateAddButton() {
+  const incomplete = rules.some((rule) => !compileRule(rule).ok);
+  addButton.disabled = incomplete;
+  addButton.title = incomplete ? "Finish or delete the rule that needs attention first" : "";
 }
 
 function describe(rule) {
@@ -58,10 +57,28 @@ function describe(rule) {
 
 function renderRow(rule, index) {
   const isDomain = fieldOf(rule) === "domain";
-  const edit = (property, read) => (event) => {
+  const save = () => persist().then(refreshTry);
+
+  // Edits update the rule and its validation as the user types, but are only
+  // saved on change (blur/Enter): every save re-sweeps open tabs, and a
+  // half-typed pattern must not move tabs around.
+  const track = (property, read) => (event) => {
     rule[property] = read(event.target);
-    refreshValidity(row, rule);
-    persist().then(refreshTry);
+    refresh();
+    refreshTry();
+  };
+  const textField = (input, property, read) => {
+    input.addEventListener("input", track(property, read));
+    input.addEventListener("change", (event) => {
+      track(property, read)(event);
+      save();
+    });
+  };
+  const optionField = (input, property, read) => {
+    input.addEventListener("change", (event) => {
+      track(property, read)(event);
+      save();
+    });
   };
 
   const fieldSelect = el("select", { ariaLabel: "Match on" },
@@ -73,27 +90,27 @@ function renderRow(rule, index) {
       rule.type = TYPES_BY_FIELD[rule.field][0];
     }
     render();
-    persist().then(refreshTry);
+    save();
   });
 
   const typeSelect = el("select", { ariaLabel: "Condition" },
     ...TYPES_BY_FIELD[fieldOf(rule)].map((t) => el("option", { value: t, textContent: TYPE_LABELS[t] })));
   typeSelect.value = rule.type;
-  typeSelect.addEventListener("change", edit("type", (n) => n.value));
+  optionField(typeSelect, "type", (n) => n.value);
 
   const pattern = el("input", {
     type: "text",
     value: rule.pattern,
     ariaLabel: "Pattern",
-    placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : ""
+    placeholder: isDomain && rule.type === "domain" ? "example.com" : ""
   });
-  pattern.addEventListener("change", edit("pattern", (n) => n.value));
+  textField(pattern, "pattern", (n) => n.value);
 
   const group = el("input", { type: "text", value: rule.group, ariaLabel: "Group name" });
-  group.addEventListener("change", edit("group", (n) => n.value.trim()));
+  textField(group, "group", (n) => n.value.trim());
 
   const enabled = el("input", { type: "checkbox", checked: rule.enabled, title: "Enabled" });
-  enabled.addEventListener("change", edit("enabled", (n) => n.checked));
+  optionField(enabled, "enabled", (n) => n.checked);
 
   const caseBox = el("input", {
     type: "checkbox",
@@ -103,7 +120,7 @@ function renderRow(rule, index) {
       ? "Domain names are never case-sensitive"
       : "Tick to ignore upper/lower case when matching"
   });
-  caseBox.addEventListener("change", edit("caseSensitive", (n) => !n.checked));
+  optionField(caseBox, "caseSensitive", (n) => !n.checked);
 
   const up = el("button", { textContent: "↑", title: "Move up", disabled: index === 0 });
   up.addEventListener("click", () => move(index, -1));
@@ -113,20 +130,33 @@ function renderRow(rule, index) {
   del.addEventListener("click", () => {
     rules.splice(index, 1);
     render();
-    persist().then(refreshTry);
+    save();
   });
 
+  const patternError = el("p", { className: "error" });
+  const groupError = el("p", { className: "error" });
   const row = el("tr", {},
     el("td", {}, enabled),
     el("td", {}, fieldSelect),
     el("td", {}, typeSelect),
     el("td", {}, pattern,
       isDomain && rule.type === "domain" ? el("p", { className: "hint small", textContent: DOMAIN_HINT }) : "",
-      el("p", { className: "error" })),
+      patternError),
     el("td", {}, caseBox),
-    el("td", {}, group),
+    el("td", {}, group, groupError),
     el("td", { className: "row-actions" }, up, down, del));
-  refreshValidity(row, rule);
+
+  function refresh() {
+    const compiled = compileRule(rule);
+    const problem = (field) => (!compiled.ok && compiled.invalid === field ? compiled.error : "");
+    patternError.textContent = problem("pattern");
+    groupError.textContent = problem("group");
+    pattern.ariaInvalid = problem("pattern") ? "true" : "false";
+    group.ariaInvalid = problem("group") ? "true" : "false";
+    row.classList.toggle("disabled", !rule.enabled);
+    updateAddButton();
+  }
+  refresh();
   return row;
 }
 
@@ -140,6 +170,7 @@ function move(index, delta) {
 function render() {
   tbody.replaceChildren(...rules.map(renderRow));
   emptyNote.hidden = rules.length > 0;
+  updateAddButton();
 }
 
 function explainNoMatch(subject, kind, rulesOfKind) {
@@ -166,7 +197,7 @@ function refreshTry() {
   refreshOneTry(tryDomain, tryDomainResult, "domain", { domain: domainFromInput(tryDomain.value) });
 }
 
-document.getElementById("add").addEventListener("click", () => {
+addButton.addEventListener("click", () => {
   rules.push({ id: newRuleId(), field: "title", type: "startsWith", pattern: "", group: "", caseSensitive: false, enabled: true });
   render();
   tbody.lastElementChild.querySelector('input[aria-label="Pattern"]').focus();

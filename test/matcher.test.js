@@ -174,3 +174,12 @@ test("domainFromInput accepts a bare domain or a pasted address", () => {
   assert.equal(domainFromInput("https://App.Example.com:8443/a?b=1"), "app.example.com");
   assert.equal(domainFromInput(""), "");
 });
+
+test("an invalid rule says which input is at fault", () => {
+  assert.equal(compileRule(rule("contains", "")).invalid, "pattern");
+  assert.equal(compileRule(rule("regex", "(")).invalid, "pattern");
+  assert.equal(compileRule(domainRule("domain", "https://example.com")).invalid, "pattern");
+  assert.equal(compileRule(rule("contains", "x", { group: " " })).invalid, "group");
+  assert.equal(compileRule(rule("sounds-like", "x")).invalid, "type");
+  assert.equal(compileRule(rule("contains", "x")).invalid, undefined);
+});

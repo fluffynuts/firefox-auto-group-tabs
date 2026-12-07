@@ -43,6 +43,7 @@ function compileDomain(pattern) {
   if (!base || /[^a-z0-9.-]/.test(base)) {
     return {
       ok: false,
+      invalid: "pattern",
       error: "Enter just a domain such as example.com, or *.example.com to include its subdomains; use \"matches regex\" for anything else"
     };
   }
@@ -57,7 +58,7 @@ function compileRegex(source, ignoreCase) {
     const re = new RegExp(source, ignoreCase ? "i" : "");
     return { ok: true, test: (value) => re.test(value) };
   } catch (e) {
-    return { ok: false, error: `Invalid regular expression: ${e.message}` };
+    return { ok: false, invalid: "pattern", error: `Invalid regular expression: ${e.message}` };
   }
 }
 
@@ -68,16 +69,16 @@ function compileRegex(source, ignoreCase) {
 export function compileRule(rule) {
   const field = fieldOf(rule);
   if (!RULE_FIELDS.includes(field)) {
-    return { ok: false, error: `Unknown field "${field}"` };
+    return { ok: false, invalid: "type", error: `Unknown field "${field}"` };
   }
   if (!TYPES_BY_FIELD[field].includes(rule.type)) {
-    return { ok: false, error: `Unknown rule type "${rule.type}" for ${field}` };
+    return { ok: false, invalid: "type", error: `Unknown rule type "${rule.type}" for ${field}` };
   }
   if (!rule.pattern) {
-    return { ok: false, error: "Pattern is required" };
+    return { ok: false, invalid: "pattern", error: "Pattern is required" };
   }
   if (!rule.group || !rule.group.trim()) {
-    return { ok: false, error: "Group name is required" };
+    return { ok: false, invalid: "group", error: "Group name is required" };
   }
   if (field === "domain") {
     // Hostnames are always lower-case, so case sensitivity does not apply.

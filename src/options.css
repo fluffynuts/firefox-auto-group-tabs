@@ -1,5 +1,13 @@
-body { font: 14px system-ui, sans-serif; max-width: 52rem; margin: 1.5rem auto; padding: 0 1rem; }
-table { width: 100%; border-collapse: collapse; }
+body { font: 14px system-ui, sans-serif; max-width: 60rem; margin: 1.5rem auto; padding: 0 1rem; }
+/* Fixed layout: column widths must not depend on what a row contains, or
+   picking "Domain" (with its hint) squeezes every other control. */
+table { width: 100%; min-width: 50rem; border-collapse: collapse; table-layout: fixed; }
+th:nth-child(1) { width: 2.75rem; }
+th:nth-child(2) { width: 7rem; }
+th:nth-child(3) { width: 8.5rem; }
+th:nth-child(5) { width: 6rem; }
+th:nth-child(6) { width: 11rem; }
+th:nth-child(7) { width: 9rem; }
 th { text-align: left; font-weight: 600; padding: 0.25rem; }
 td { padding: 0.25rem; vertical-align: top; }
 td input[type="text"], td select { width: 100%; box-sizing: border-box; }
@@ -8,7 +16,8 @@ label[for] { display: block; font-weight: 600; margin-top: 0.5rem; }
 .small { font-size: 12px; margin: 0.15rem 0 0; }
 .hint { color: #666; }
 .error { color: #b00020; font-size: 12px; margin: 0.15rem 0 0; }
-tr.invalid input[type="text"] { border-color: #b00020; }
+.error:empty { display: none; }
+input[aria-invalid="true"] { border-color: #b00020; }
 tr.disabled td { opacity: 0.55; }
 .row-actions { white-space: nowrap; }
 label.button { display: inline-block; border: 1px solid #888; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
