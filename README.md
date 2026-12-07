@@ -99,6 +99,8 @@ The same `make dist` runs on every push and pull request via GitHub Actions, whi
 
 To try it: `about:debugging` → This Firefox → Load Temporary Add-on → pick `src/manifest.json`.
 
+To try port rules against real tabs, `scripts/serve-both.py [folder]` serves a folder over HTTP (port 80) and HTTPS (port 443, self-signed certificate) at once. Those ports need root; `--http-port` and `--https-port` choose others, though then neither scheme is on its default port. A rule `localhost:443` should group `https://localhost/` but not `http://localhost/`.
+
 `matcher.js` and `decision.js` are pure and unit-tested; `background.js`, `settings.js` and the options page need Firefox and are checked by hand.
 
 ## License
