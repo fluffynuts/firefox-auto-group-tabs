@@ -4,7 +4,9 @@ A Firefox extension that automatically moves tabs into named tab groups, based o
 
 For example: any tab whose title starts with `vibe` goes into the group called `vibe`; every page on `*.example.com` goes into the group called `work`.
 
-![Auto Tab Grouper settings page](docs/settings-screenshot.png)
+![The rules table on the settings page, in dark mode](docs/screenshots/dark-1-rules.png)
+
+![The "Try it out" boxes showing which rule catches each title and domain](docs/screenshots/dark-2-try-it-out.png)
 
 ## Rules
 
