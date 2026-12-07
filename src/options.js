@@ -23,7 +23,9 @@ const addButton = document.getElementById("add");
 const domainHelp = document.getElementById("domainHelp");
 const previewButton = document.getElementById("previewButton");
 const previewSummary = document.getElementById("previewSummary");
-const previewList = document.getElementById("previewList");
+const previewTable = document.getElementById("previewTable");
+const previewBody = document.getElementById("previewBody");
+const showUnmatched = document.getElementById("showUnmatched");
 const tryTitle = document.getElementById("tryTitle");
 const tryTitleResult = document.getElementById("tryTitleResult");
 const tryDomain = document.getElementById("tryDomain");
@@ -241,15 +243,18 @@ function outcomeText(entry) {
   const leaving = entry.currentGroup === undefined ? "" : `, out of ${groupLabel(entry.currentGroup)}`;
   switch (entry.status) {
     case "will-move":
-      return `Will move to ${target}${leaving}`;
+      return `➡️ Will move to ${target}${leaving}`;
     case "will-create":
-      return `Will move to a new ${target} group${leaving}`;
+      return `➡️ Will move to a new ${target} group${leaving}`;
     case "already-there":
-      return `Already in ${target}`;
+      return `✅ Already in ${target}`;
     case "stays":
-      return `Stays in ${groupLabel(entry.currentGroup)}: it won't move to ${target} unless "Also move tabs that are already in a group" is ticked`;
+      return `⚠️ Stays in ${groupLabel(entry.currentGroup)}: matches ${target}, but moves only if `
+        + `"Also move tabs that are already in a group" is ticked (a newly opened tab would go to ${target})`;
+    case "pinned":
+      return "📌 Pinned: never moved";
     default:
-      return "Pinned: never moved";
+      return "❌ No rule matches";
   }
 }
 
@@ -257,15 +262,20 @@ function renderPreview() {
   if (!openTabs) {
     return;
   }
-  const { entries, unmatched } = previewTabs({
+  const { entries, all, unmatched } = previewTabs({
     tabs: openTabs.tabs, rules, groups: openTabs.groups, moveGroupedTabs: moveGrouped.checked
   });
   previewSummary.textContent =
     `${entries.length} of ${openTabs.tabs.length} open tabs match a rule; ${unmatched} don't.`;
-  previewList.replaceChildren(...entries.map((entry) => el("li", {},
-    el("div", { className: "tab-title", textContent: entry.tab.title || entry.tab.url }),
-    el("div", { className: "tab-domain", textContent: domainFromInput(entry.tab.url ?? "") || entry.tab.url || "" }),
-    el("p", { className: "outcome", textContent: outcomeText(entry) }))));
+  previewTable.hidden = false;
+  previewBody.replaceChildren(...(showUnmatched.checked ? all : entries).map((entry) => {
+    const title = entry.tab.title || entry.tab.url || "";
+    const domain = domainFromInput(entry.tab.url ?? "") || entry.tab.url || "";
+    return el("tr", {},
+      el("td", { textContent: title, title }),
+      el("td", { textContent: domain, title: domain }),
+      el("td", { textContent: outcomeText(entry) }));
+  }));
 }
 
 function renderExamples() {
@@ -298,6 +308,7 @@ moveGrouped.addEventListener("change", async () => {
 tryTitle.addEventListener("input", refreshTry);
 tryDomain.addEventListener("input", refreshTry);
 previewButton.addEventListener("click", loadOpenTabs);
+showUnmatched.addEventListener("change", renderPreview);
 
 document.getElementById("export").addEventListener("click", () => {
   const json = JSON.stringify({ rules: rules.map(({ id, ...rest }) => rest) }, null, 2);

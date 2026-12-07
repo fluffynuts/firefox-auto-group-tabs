@@ -13,14 +13,19 @@ td { padding: 0.25rem; vertical-align: top; }
 td input[type="text"], td select { width: 100%; box-sizing: border-box; }
 #tryTitle, #tryDomain { width: 100%; box-sizing: border-box; font: inherit; }
 .results { list-style: none; padding: 0; margin: 0.25rem 0 0.5rem; }
-.preview { list-style: none; padding: 0; margin: 0; }
-.preview li { padding: 0.35rem 0; border-top: 1px solid #ddd; }
-.preview .tab-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preview .tab-domain { color: #666; }
-.preview .outcome { margin: 0.1rem 0 0; }
-#examples summary { cursor: pointer; }
-#examples summary h2 { display: inline; }
-#exampleTable { table-layout: auto; min-width: 0; }
+label.inline { margin-left: 0.75rem; font-weight: normal; }
+#previewTable { table-layout: fixed; min-width: 0; margin-bottom: 1rem; }
+#previewTable th:nth-child(1) { width: 34%; }
+#previewTable th:nth-child(2) { width: 22%; }
+#previewTable td, #previewTable th { padding: 0.3rem 0.4rem; border-top: 1px solid #ddd; }
+#previewTable td:nth-child(1), #previewTable td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#previewTable td:nth-child(2) { color: #666; }
+/* The summary line is styled as an h2 itself: a real heading inside <summary>
+   makes the disclosure triangle sit on a line of its own. */
+#examples summary { cursor: pointer; font-size: 1.5em; font-weight: bold; margin: 1em 0 0.5em; }
+#exampleTable { table-layout: fixed; min-width: 0; }
+#exampleTable th:nth-child(1) { width: 36%; }
+#exampleTable th:nth-child(2), #exampleTable th:nth-child(3) { width: 32%; }
 #exampleTable td, #exampleTable th { padding: 0.35rem; border-top: 1px solid #ddd; }
 #exampleTable ul { margin: 0; padding-left: 1rem; }
 #exampleTable .note { color: #666; font-size: 12px; margin: 0.2rem 0 0; }

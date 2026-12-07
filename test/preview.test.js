@@ -52,3 +52,9 @@ test("previewTabs lists matching tabs in order and counts the rest", () => {
   assert.deepEqual(entries.map((e) => e.tab.id), [1, 3]);
   assert.equal(unmatched, 1);
 });
+
+test("previewTabs also returns every tab in order, with non-matching ones marked", () => {
+  const tabs = [tab({ id: 1 }), tab({ id: 2, url: "https://other.org/" }), tab({ id: 3, url: "https://example.com/" })];
+  const { all } = previewTabs({ tabs, rules: [rule], groups: [], moveGroupedTabs: false });
+  assert.deepEqual(all.map((e) => [e.tab.id, e.status]), [[1, "will-create"], [2, "no-match"], [3, "will-create"]]);
+});

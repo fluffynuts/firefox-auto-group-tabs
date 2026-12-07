@@ -43,11 +43,18 @@
   <p class="hint">See what the rules above would do to the tabs you have open right now, using the rules as
      shown (even if not yet saved). Tabs that aren't in a group move as soon as a rule is saved; tabs already
      in another group move only if the option above is ticked. Tab titles appear here only when you ask.</p>
-  <p><button id="previewButton">Preview open tabs</button> <span id="previewSummary" class="hint"></span></p>
-  <ul id="previewList" class="preview"></ul>
+  <p>
+    <button id="previewButton">Preview open tabs</button>
+    <label class="inline"><input type="checkbox" id="showUnmatched"> Also show tabs that don't match any rule</label>
+  </p>
+  <p id="previewSummary" class="hint"></p>
+  <table id="previewTable" hidden>
+    <thead><tr><th>Title</th><th>Domain</th><th>What would happen</th></tr></thead>
+    <tbody id="previewBody"></tbody>
+  </table>
 
   <details id="examples">
-    <summary><h2>Examples</h2></summary>
+    <summary>Examples</summary>
     <table id="exampleTable">
       <thead><tr><th>Rule</th><th>Matches</th><th>Does not match</th></tr></thead>
       <tbody></tbody>

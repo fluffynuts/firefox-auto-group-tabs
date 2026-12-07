@@ -27,17 +27,12 @@ export function previewTab({ tab, rules, groups, moveGroupedTabs }) {
   return { ...described, status: current?.title === rule.group ? "already-there" : "stays" };
 }
 
-/** Previews every tab; returns the tabs a rule matches, in order, and how many matched nothing. */
+/**
+ * Previews every tab. `entries` are the tabs a rule matches, in order; `all` is every
+ * tab in order (non-matching ones have status "no-match"); `unmatched` counts those.
+ */
 export function previewTabs({ tabs, rules, groups, moveGroupedTabs }) {
-  const entries = [];
-  let unmatched = 0;
-  for (const tab of tabs) {
-    const result = previewTab({ tab, rules, groups, moveGroupedTabs });
-    if (result.status === "no-match") {
-      unmatched++;
-    } else {
-      entries.push({ tab, ...result });
-    }
-  }
-  return { entries, unmatched };
+  const all = tabs.map((tab) => ({ tab, ...previewTab({ tab, rules, groups, moveGroupedTabs }) }));
+  const entries = all.filter((entry) => entry.status !== "no-match");
+  return { entries, all, unmatched: all.length - entries.length };
 }

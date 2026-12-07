@@ -35,13 +35,14 @@ Off by default: a tab that is already in some group is left alone. When on, a ma
 
 ### Preview against your open tabs
 
-The "Preview open tabs" button lists the tabs you have open that match a rule, using the rules as they appear on the page (even if not yet saved), and says what would happen to each:
+The "Preview open tabs" button shows a table (title, domain, what would happen) of the open tabs that match a rule, using the rules as they appear on the page, even if not yet saved. Tick "Also show tabs that don't match any rule" to see the rest. The last column says what would happen:
 
-- **Will move to "x"** — it isn't in a group (or is in another group and the option above is ticked). Tabs that aren't in a group move as soon as a rule is saved.
-- **Will move to a new "x" group** — the group doesn't exist in that tab's window yet.
-- **Already in "x"** — nothing to do.
-- **Stays in "y"** — it matches, but is in another group and won't move unless "Also move tabs that are already in a group" is ticked.
-- **Pinned** — never moved.
+- ➡️ **Will move to "x"**: it isn't in a group (or is in another group and the option above is ticked). Tabs that aren't in a group move as soon as a rule is saved.
+- ➡️ **Will move to a new "x" group**: the group doesn't exist in that tab's window yet.
+- ✅ **Already in "x"**: nothing to do.
+- ⚠️ **Stays in "y"**: it matches, but is in another group and won't move unless "Also move tabs that are already in a group" is ticked. A newly opened tab would go to "x".
+- 📌 **Pinned**: never moved.
+- ❌ **No rule matches**.
 
 Tab titles are only shown when you press the button.
 
