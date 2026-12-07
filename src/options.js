@@ -1,7 +1,7 @@
 import {
   RULE_FIELDS, TYPES_BY_FIELD, cleanDomainPattern, compileRule, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase, hostOf, subjectFromAddress
 } from "./matcher.js";
-import { parseImportedRules } from "./import.js";
+import { parseImportedRules, serializeRules } from "./import.js";
 import { previewTabs } from "./preview.js";
 import { EXAMPLES } from "./examples.js";
 import { groupSuggestions } from "./groups.js";
@@ -351,7 +351,7 @@ previewButton.addEventListener("click", loadOpenTabs);
 showUnmatched.addEventListener("change", renderPreview);
 
 document.getElementById("export").addEventListener("click", () => {
-  const json = JSON.stringify({ rules: rules.map(({ id, ...rest }) => rest) }, null, 2);
+  const json = serializeRules(rules);
   const link = el("a", {
     href: URL.createObjectURL(new Blob([json], { type: "application/json" })),
     download: "auto-tab-grouper-rules.json"

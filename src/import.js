@@ -32,3 +32,8 @@ export function parseImportedRules(raw, newId) {
   }));
   return { imported, skipped: list.length - valid.length };
 }
+
+/** The text of an exported rules file: ids are left out, as importing gives every rule a fresh one. */
+export function serializeRules(rules) {
+  return JSON.stringify({ rules: rules.map(({ id, ...rest }) => rest) }, null, 2);
+}
