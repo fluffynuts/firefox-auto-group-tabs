@@ -266,3 +266,21 @@ test("cleanDomainPattern leaves a wildcard, a port and an already-clean domain a
   assert.equal(cleanDomainPattern("localhost:7263"), "localhost:7263");
   assert.equal(cleanDomainPattern(""), "");
 });
+
+test("a rule with a bad pattern reports it even while the group is still empty", () => {
+  const compiled = compileRule(domainRule("domain", "localhost&:7263", { group: "" }));
+  assert.equal(compiled.ok, false);
+  assert.ok(compiled.problems.pattern, "pattern problem is reported");
+  assert.ok(compiled.problems.group, "group problem is reported too");
+});
+
+test("each problem is reported against its own input, and a good rule has none", () => {
+  assert.deepEqual(Object.keys(compileRule(rule("contains", "x", { group: "" })).problems), ["group"]);
+  assert.deepEqual(Object.keys(compileRule(rule("regex", "(", { group: "g" })).problems), ["pattern"]);
+  assert.equal(compileRule(rule("contains", "x")).problems, undefined);
+});
+
+test("an empty pattern is reported alone; the group is asked for once there is a pattern", () => {
+  assert.deepEqual(Object.keys(compileRule(rule("contains", "", { group: "" })).problems), ["pattern"]);
+  assert.deepEqual(Object.keys(compileRule(rule("contains", "x", { group: "" })).problems), ["group"]);
+});

@@ -113,11 +113,27 @@ export function compileRule(rule) {
     return { ok: false, invalid: "type", error: `Unknown rule type "${rule.type}" for ${field}` };
   }
   if (!rule.pattern) {
-    return { ok: false, invalid: "pattern", error: "Pattern is required" };
+    // A blank new rule asks for one thing at a time.
+    return { ok: false, invalid: "pattern", error: "Pattern is required", problems: { pattern: "Pattern is required" } };
   }
-  if (!rule.group || !rule.group.trim()) {
-    return { ok: false, invalid: "group", error: "Group name is required" };
+  const compiledPattern = compilePattern(rule, field);
+  const groupProblem = !rule.group || !rule.group.trim() ? "Group name is required" : "";
+  if (compiledPattern.ok && !groupProblem) {
+    return compiledPattern;
   }
+  // Both inputs are checked, so a bad pattern shows up while the group is still empty.
+  const problems = {};
+  if (!compiledPattern.ok) {
+    problems.pattern = compiledPattern.error;
+  }
+  if (groupProblem) {
+    problems.group = groupProblem;
+  }
+  const invalid = problems.pattern ? "pattern" : "group";
+  return { ok: false, invalid, error: problems[invalid], problems };
+}
+
+function compilePattern(rule, field) {
   if (field === "domain") {
     // Hostnames are always lower-case, so case sensitivity does not apply.
     return rule.type === "domain" ? compileDomain(rule.pattern) : compileRegex(rule.pattern, true);

@@ -52,7 +52,7 @@ export function setUpTabDialog({ onAdd, onError }) {
     caseBox.disabled = isDomain;
     caseBox.title = isDomain ? "Domain names are never case-sensitive" : "";
     const compiled = compileRule(currentRule());
-    const problem = (which) => (!compiled.ok && compiled.invalid === which ? compiled.error : "");
+    const problem = (which) => compiled.problems?.[which] ?? "";
     byId("dlgPatternError").textContent = problem("pattern");
     byId("dlgGroupError").textContent = problem("group");
     pattern.ariaInvalid = problem("pattern") ? "true" : "false";

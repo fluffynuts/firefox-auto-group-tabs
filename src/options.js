@@ -183,7 +183,7 @@ function renderRow(rule, index) {
 
   function refresh() {
     const compiled = compileRule(rule);
-    const problem = (field) => (!compiled.ok && compiled.invalid === field ? compiled.error : "");
+    const problem = (field) => compiled.problems?.[field] ?? "";
     patternError.textContent = problem("pattern");
     groupError.textContent = problem("group");
     pattern.ariaInvalid = problem("pattern") ? "true" : "false";
