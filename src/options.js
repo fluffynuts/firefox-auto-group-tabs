@@ -115,6 +115,7 @@ function renderRow(rule, index) {
     type: "text",
     value: rule.pattern,
     ariaLabel: "Pattern",
+    spellcheck: false,
     placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : ""
   });
   textField(pattern, "pattern", (n) => n.value);
