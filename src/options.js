@@ -5,6 +5,7 @@ import { parseImportedRules } from "./import.js";
 import { previewTabs } from "./preview.js";
 import { EXAMPLES } from "./examples.js";
 import { groupSuggestions } from "./groups.js";
+import { setUpTabDialog } from "./tabdialog.js";
 import { FIELD_LABELS, TYPE_LABELS, matchLine, nearMissText } from "./labels.js";
 import { loadSettings, saveRules, saveMoveGroupedTabs, newRuleId } from "./settings.js";
 
@@ -353,6 +354,18 @@ document.getElementById("import").addEventListener("change", async (event) => {
   } catch (e) {
     say(`Could not import: ${e.message}`);
   }
+});
+
+setUpTabDialog({
+  onAdd: (rule) => {
+    rules.push(rule);
+    render();
+    persist().then(() => {
+      refreshGroupSuggestions();
+      refreshTry();
+    });
+  },
+  onError: say
 });
 
 const settings = await loadSettings();

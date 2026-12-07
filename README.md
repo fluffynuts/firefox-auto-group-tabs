@@ -41,6 +41,10 @@ Rules are checked from the top and the **first match wins**. If the named group 
 
 Saving a rule re-checks all open tabs straight away.
 
+### Building a rule from an open tab
+
+**Select tab…** (next to **Add rule**) lists your open tabs, from every window, with their domain and title; Firefox's own `about:` pages and this extension's pages are left out. Pick one and a form offers the same choices as the table: match on title or domain, the condition, the pattern, case sensitivity and the group (with the same group suggestions). The pattern is filled in for you: the full tab title with `starts with`, or the host (with its port, if it isn't the default) for a domain rule, and it is refilled when you switch between title and domain. Once you edit the pattern yourself, changing the condition leaves it alone. **Add rule** appends the rule at the end of the list; **Cancel** adds nothing.
+
 ### Option: also move tabs that are already in a group
 
 Off by default: a tab that is already in some group is left alone. When on, a matching tab is moved out of its current group into the rule's group. Note that this applies each time a tab's title changes, so a matching tab you move by hand will be moved back.

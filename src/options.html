@@ -22,10 +22,33 @@
   </table>
   <datalist id="groupNames"></datalist>
   <p id="empty" hidden>No rules yet. Add one below.</p>
-  <p><button id="add">Add rule</button></p>
+  <p><button id="add">Add rule</button> <button id="selectTab">Select tab…</button></p>
   <p id="domainHelp" class="hint" hidden>Domains: <code>example.com</code> matches exactly that domain;
      <code>*.example.com</code> matches <code>example.com</code> and all its subdomains.
      Add a port, such as <code>localhost:7263</code>, to match only that port; without one, every port matches.</p>
+
+
+  <dialog id="tabDialog" aria-labelledby="tabDialogTitle">
+    <h2 id="tabDialogTitle">Select a tab</h2>
+    <p class="hint">Pick one of your open tabs to build a rule from. Firefox's own pages and this extension's pages are not listed.</p>
+    <p id="tabDialogEmpty" class="hint" hidden>No suitable tabs are open.</p>
+    <div class="tab-list"><table id="tabDialogTable" hidden>
+      <thead><tr><th></th><th>Domain</th><th>Title</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div id="tabDialogForm" hidden>
+      <div class="dialog-grid">
+        <label for="dlgField">Match on</label><select id="dlgField"></select>
+        <label for="dlgType">Condition</label><select id="dlgType"></select>
+        <label for="dlgPattern">Pattern</label>
+        <div><input type="text" id="dlgPattern" spellcheck="false"><p id="dlgPatternError" class="error"></p></div>
+        <span class="label" id="dlgCaseLabel">Case-insensitive</span><input type="checkbox" id="dlgCase" aria-labelledby="dlgCaseLabel">
+        <label for="dlgGroup">Move to group</label>
+        <div><input type="text" id="dlgGroup" list="groupNames" autocomplete="off"><p id="dlgGroupError" class="error"></p></div>
+      </div>
+    </div>
+    <p class="dialog-buttons"><button type="button" id="dlgAdd" disabled>Add rule</button> <button type="button" id="dlgCancel">Cancel</button></p>
+  </dialog>
 
   <h2>Options</h2>
   <label>

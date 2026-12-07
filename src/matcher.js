@@ -3,7 +3,7 @@ export const DOMAIN_TYPES = ["domain", "regex"];
 export const TYPES_BY_FIELD = { title: TITLE_TYPES, domain: DOMAIN_TYPES };
 export const RULE_FIELDS = Object.keys(TYPES_BY_FIELD);
 
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const titleSource = {
   startsWith: (p) => `^${escapeRegex(p)}`,
