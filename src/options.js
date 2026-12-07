@@ -32,6 +32,23 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+function trashIcon() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "14");
+  svg.setAttribute("height", "14");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M2.5 4h11M6 4V2.5h4V4M4 4l.6 9h6.8L12 4M6.5 6.5v4M9.5 6.5v4");
+  svg.append(path);
+  return svg;
+}
+
 function say(text) {
   message.textContent = text;
 }
@@ -126,7 +143,7 @@ function renderRow(rule, index) {
   up.addEventListener("click", () => move(index, -1));
   const down = el("button", { textContent: "↓", title: "Move down", disabled: index === rules.length - 1 });
   down.addEventListener("click", () => move(index, 1));
-  const del = el("button", { textContent: "Delete", title: "Delete rule" });
+  const del = el("button", { title: "Delete rule", ariaLabel: "Delete rule" }, trashIcon());
   del.addEventListener("click", () => {
     rules.splice(index, 1);
     render();
