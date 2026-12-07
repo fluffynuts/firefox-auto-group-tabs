@@ -12,7 +12,7 @@ const TYPE_LABELS = {
   domain: "is",
   regex: "matches regex"
 };
-const DOMAIN_HINT = "*.example.com also covers all subdomains.";
+const DOMAIN_HINT = "*.example.com matches example.com and all its subdomains.";
 
 const tbody = document.querySelector("#rules tbody");
 const emptyNote = document.getElementById("empty");
