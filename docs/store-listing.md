@@ -10,7 +10,7 @@ Auto Tab Grouper moves tabs into tab groups for you, according to rules you set.
 
 Each rule says "when the tab's title (or domain) starts with / contains / ends with / is / matches regex X, put it in the group called Y". If the group doesn't exist in that window, it is created.
 
-- Match on the tab's title or its domain; `*.example.com` covers a domain and all its subdomains, and `localhost:7263` narrows a rule to one port
+- Match on the tab's title or its domain; `*.example.com` covers a domain and all its subdomains, and `localhost:7263` narrows a rule to one port; pasting a full address keeps just the domain
 - Title rules: starts with, contains, ends with, or a regular expression for power users
 - Case-insensitive by default, with a per-rule switch
 - Rules are checked top to bottom; the first match wins

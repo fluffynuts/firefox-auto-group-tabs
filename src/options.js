@@ -1,5 +1,5 @@
 import {
-  RULE_FIELDS, TYPES_BY_FIELD, compileRule, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase, hostOf, subjectFromAddress
+  RULE_FIELDS, TYPES_BY_FIELD, cleanDomainPattern, compileRule, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase, hostOf, subjectFromAddress
 } from "./matcher.js";
 import { parseImportedRules } from "./import.js";
 import { previewTabs } from "./preview.js";
@@ -118,6 +118,20 @@ function renderRow(rule, index) {
     spellcheck: false,
     placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : ""
   });
+  if (isDomain && rule.type === "domain") {
+    // The URL bar copies as a bare domain but pastes with its scheme.
+    pattern.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const pasted = cleanDomainPattern(event.clipboardData.getData("text"));
+      pattern.setRangeText(pasted, pattern.selectionStart, pattern.selectionEnd, "end");
+      pattern.dispatchEvent(new Event("input"));
+    });
+    pattern.addEventListener("change", () => {
+      pattern.value = cleanDomainPattern(pattern.value);
+      pattern.dispatchEvent(new Event("input"));
+    });
+  }
+
   textField(pattern, "pattern", (n) => n.value);
 
   const group = el("input", { type: "text", value: rule.group, ariaLabel: "Group name" });

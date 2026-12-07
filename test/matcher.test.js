@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf, subjectFromAddress, domainFromInput, hostOf } from "../src/matcher.js";
+import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf, subjectFromAddress, domainFromInput, hostOf, cleanDomainPattern } from "../src/matcher.js";
 
 const rule = (type, pattern, extra = {}) => ({
   id: "r", type, pattern, group: "g", caseSensitive: false, enabled: true, ...extra
@@ -249,4 +249,20 @@ test("hostOf shows the host with a non-default port, and nothing for non-web add
   assert.equal(hostOf("http://localhost:7263/x"), "localhost:7263");
   assert.equal(hostOf("https://example.com:443/"), "example.com");
   assert.equal(hostOf("about:blank"), "");
+});
+
+test("cleanDomainPattern strips what the URL bar adds around a pasted domain", () => {
+  assert.equal(cleanDomainPattern("https://some.domain"), "some.domain");
+  assert.equal(cleanDomainPattern("https://some.domain/"), "some.domain");
+  assert.equal(cleanDomainPattern("http://some.domain/a/b?c=1#d"), "some.domain");
+  assert.equal(cleanDomainPattern("https://User:pw@Some.Domain:8080/a"), "some.domain:8080");
+  assert.equal(cleanDomainPattern("some.domain/path"), "some.domain");
+  assert.equal(cleanDomainPattern("  Example.COM \n"), "example.com");
+});
+
+test("cleanDomainPattern leaves a wildcard, a port and an already-clean domain alone", () => {
+  assert.equal(cleanDomainPattern("*.example.com"), "*.example.com");
+  assert.equal(cleanDomainPattern("https://*.example.com/x"), "*.example.com");
+  assert.equal(cleanDomainPattern("localhost:7263"), "localhost:7263");
+  assert.equal(cleanDomainPattern(""), "");
 });

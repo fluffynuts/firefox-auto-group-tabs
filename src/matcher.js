@@ -65,6 +65,13 @@ export function subjectFromAddress(text) {
   return { domain, port };
 }
 
+/** Reduces a pasted address (scheme, credentials, path, query) to the domain[:port] a domain rule expects. */
+export function cleanDomainPattern(text) {
+  const withoutScheme = text.trim().replace(SCHEME, "");
+  const authority = withoutScheme.split(/[/?#]/)[0];
+  return authority.slice(authority.lastIndexOf("@") + 1).toLowerCase();
+}
+
 const PORT = /^[1-9][0-9]{0,4}$/;
 const DOMAIN_ERROR = "Enter just a domain such as example.com, or *.example.com to include its subdomains, optionally followed by :port; use \"matches regex\" for anything else";
 
