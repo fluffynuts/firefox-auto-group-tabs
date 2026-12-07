@@ -12,13 +12,13 @@ const TYPE_LABELS = {
   domain: "is",
   regex: "matches regex"
 };
-const DOMAIN_HINT = "*.example.com matches example.com and all its subdomains.";
 
 const tbody = document.querySelector("#rules tbody");
 const emptyNote = document.getElementById("empty");
 const message = document.getElementById("message");
 const moveGrouped = document.getElementById("moveGrouped");
 const addButton = document.getElementById("add");
+const domainHelp = document.getElementById("domainHelp");
 const tryTitle = document.getElementById("tryTitle");
 const tryTitleResult = document.getElementById("tryTitleResult");
 const tryDomain = document.getElementById("tryDomain");
@@ -119,7 +119,7 @@ function renderRow(rule, index) {
     type: "text",
     value: rule.pattern,
     ariaLabel: "Pattern",
-    placeholder: isDomain && rule.type === "domain" ? "example.com" : ""
+    placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : ""
   });
   textField(pattern, "pattern", (n) => n.value);
 
@@ -156,9 +156,7 @@ function renderRow(rule, index) {
     el("td", {}, enabled),
     el("td", {}, fieldSelect),
     el("td", {}, typeSelect),
-    el("td", {}, pattern,
-      isDomain && rule.type === "domain" ? el("p", { className: "hint small", textContent: DOMAIN_HINT }) : "",
-      patternError),
+    el("td", {}, pattern, patternError),
     el("td", {}, caseBox),
     el("td", {}, group, groupError),
     el("td", { className: "row-actions" }, up, down, del));
@@ -187,6 +185,7 @@ function move(index, delta) {
 function render() {
   tbody.replaceChildren(...rules.map(renderRow));
   emptyNote.hidden = rules.length > 0;
+  domainHelp.hidden = !rules.some((rule) => fieldOf(rule) === "domain");
   updateAddButton();
 }
 

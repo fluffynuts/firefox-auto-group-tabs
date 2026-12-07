@@ -13,7 +13,6 @@ td { padding: 0.25rem; vertical-align: top; }
 td input[type="text"], td select { width: 100%; box-sizing: border-box; }
 #tryTitle, #tryDomain { width: 100%; box-sizing: border-box; }
 label[for] { display: block; font-weight: 600; margin-top: 0.5rem; }
-.small { font-size: 12px; margin: 0.15rem 0 0; }
 .hint { color: #666; }
 .error { color: #b00020; font-size: 12px; margin: 0.15rem 0 0; }
 .error:empty { display: none; }
