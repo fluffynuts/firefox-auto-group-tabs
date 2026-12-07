@@ -31,7 +31,23 @@ Off by default: a tab that is already in some group is left alone. When on, a ma
 
 ### Try it out
 
-"Try a title" and "Try a domain" show which rule would catch what you type (a full address can be pasted into the domain box), and why a near-miss, such as a case difference, doesn't. Each box tests only the rules of its own kind; for a real tab all rules are checked in order.
+"Try some titles" and "Try some domains" take one entry per line (a full address can be pasted into the domain box) and show, for each, which rule would catch it, and why a near-miss, such as a case difference, doesn't. Each box tests only the rules of its own kind; for a real tab all rules are checked in order.
+
+### Preview against your open tabs
+
+The "Preview open tabs" button lists the tabs you have open that match a rule, using the rules as they appear on the page (even if not yet saved), and says what would happen to each:
+
+- **Will move to "x"** — it isn't in a group (or is in another group and the option above is ticked). Tabs that aren't in a group move as soon as a rule is saved.
+- **Will move to a new "x" group** — the group doesn't exist in that tab's window yet.
+- **Already in "x"** — nothing to do.
+- **Stays in "y"** — it matches, but is in another group and won't move unless "Also move tabs that are already in a group" is ticked.
+- **Pinned** — never moved.
+
+Tab titles are only shown when you press the button.
+
+### Examples
+
+The collapsible "Examples" section shows worked rules, including regular expressions that are looser than they look. Every example on the page is checked against the real matcher by the unit tests.
 
 ### Backup
 

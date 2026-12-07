@@ -2,6 +2,8 @@ import {
   RULE_FIELDS, TYPES_BY_FIELD, compileRule, domainFromInput, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase
 } from "./matcher.js";
 import { parseImportedRules } from "./import.js";
+import { previewTabs } from "./preview.js";
+import { EXAMPLES } from "./examples.js";
 import { loadSettings, saveRules, saveMoveGroupedTabs, newRuleId } from "./settings.js";
 
 const FIELD_LABELS = { title: "Tab title", domain: "Domain" };
@@ -19,6 +21,9 @@ const message = document.getElementById("message");
 const moveGrouped = document.getElementById("moveGrouped");
 const addButton = document.getElementById("add");
 const domainHelp = document.getElementById("domainHelp");
+const previewButton = document.getElementById("previewButton");
+const previewSummary = document.getElementById("previewSummary");
+const previewList = document.getElementById("previewList");
 const tryTitle = document.getElementById("tryTitle");
 const tryTitleResult = document.getElementById("tryTitleResult");
 const tryDomain = document.getElementById("tryDomain");
@@ -192,25 +197,86 @@ function render() {
 function explainNoMatch(subject, kind, rulesOfKind) {
   const nearMiss = findRuleMatchingIgnoringCase(rulesOfKind, subject);
   return nearMiss
-    ? `No rule matches, but ${describe(nearMiss)} would if "Case-insensitive" were ticked.`
-    : `No ${kind} rule matches this ${kind}.`;
+    ? `no rule matches, but ${describe(nearMiss)} would if "Case-insensitive" were ticked`
+    : `no ${kind} rule matches`;
 }
 
-function refreshOneTry(input, output, field, subject) {
-  if (!input.value.trim()) {
-    output.textContent = "";
-    return;
-  }
+function showLines(input, output, field, subjectOf) {
+  const lines = input.value.split("\n").map((line) => line.trim()).filter(Boolean);
   const rulesOfKind = rules.filter((r) => fieldOf(r) === field);
-  const rule = findMatchingRule(rulesOfKind, subject);
-  output.textContent = rule
-    ? `Matches: ${describe(rule)}`
-    : explainNoMatch(subject, field === "title" ? "title" : "domain", rulesOfKind);
+  output.replaceChildren(...lines.map((line) => {
+    const subject = subjectOf(line);
+    const rule = findMatchingRule(rulesOfKind, subject);
+    return el("li", {}, `${line} → ${rule ? `matches ${describe(rule)}` : explainNoMatch(subject, field, rulesOfKind)}`);
+  }));
 }
 
 function refreshTry() {
-  refreshOneTry(tryTitle, tryTitleResult, "title", { title: tryTitle.value });
-  refreshOneTry(tryDomain, tryDomainResult, "domain", { domain: domainFromInput(tryDomain.value) });
+  showLines(tryTitle, tryTitleResult, "title", (line) => ({ title: line }));
+  showLines(tryDomain, tryDomainResult, "domain", (line) => ({ domain: domainFromInput(line) }));
+  renderPreview();
+}
+
+let openTabs = null;
+
+async function loadOpenTabs() {
+  try {
+    const [tabs, groups] = await Promise.all([browser.tabs.query({}), browser.tabGroups.query({})]);
+    openTabs = { tabs, groups };
+    renderPreview();
+  } catch (e) {
+    say(`Could not read open tabs: ${e.message}`);
+  }
+}
+
+function groupLabel(title) {
+  if (title === undefined) {
+    return "another group";
+  }
+  return title === "" ? "an unnamed group" : `"${title}"`;
+}
+
+function outcomeText(entry) {
+  const target = `"${entry.targetGroup}"`;
+  const leaving = entry.currentGroup === undefined ? "" : `, out of ${groupLabel(entry.currentGroup)}`;
+  switch (entry.status) {
+    case "will-move":
+      return `Will move to ${target}${leaving}`;
+    case "will-create":
+      return `Will move to a new ${target} group${leaving}`;
+    case "already-there":
+      return `Already in ${target}`;
+    case "stays":
+      return `Stays in ${groupLabel(entry.currentGroup)}: it won't move to ${target} unless "Also move tabs that are already in a group" is ticked`;
+    default:
+      return "Pinned: never moved";
+  }
+}
+
+function renderPreview() {
+  if (!openTabs) {
+    return;
+  }
+  const { entries, unmatched } = previewTabs({
+    tabs: openTabs.tabs, rules, groups: openTabs.groups, moveGroupedTabs: moveGrouped.checked
+  });
+  previewSummary.textContent =
+    `${entries.length} of ${openTabs.tabs.length} open tabs match a rule; ${unmatched} don't.`;
+  previewList.replaceChildren(...entries.map((entry) => el("li", {},
+    el("div", { className: "tab-title", textContent: entry.tab.title || entry.tab.url }),
+    el("div", { className: "tab-domain", textContent: domainFromInput(entry.tab.url ?? "") || entry.tab.url || "" }),
+    el("p", { className: "outcome", textContent: outcomeText(entry) }))));
+}
+
+function renderExamples() {
+  const list = (values) => el("ul", {}, ...values.map((v) => el("li", {}, el("code", { textContent: v }))));
+  document.querySelector("#exampleTable tbody").replaceChildren(...EXAMPLES.map((example) => el("tr", {},
+    el("td", {},
+      `${FIELD_LABELS[example.field]} ${TYPE_LABELS[example.type]} `,
+      el("code", { textContent: example.pattern }),
+      example.note ? el("p", { className: "note", textContent: example.note }) : ""),
+    el("td", {}, list(example.matches)),
+    el("td", {}, list(example.doesNotMatch)))));
 }
 
 addButton.addEventListener("click", () => {
@@ -223,6 +289,7 @@ moveGrouped.addEventListener("change", async () => {
   try {
     await saveMoveGroupedTabs(moveGrouped.checked);
     say("");
+    renderPreview();
   } catch (e) {
     say(`Could not save: ${e.message}`);
   }
@@ -230,6 +297,7 @@ moveGrouped.addEventListener("change", async () => {
 
 tryTitle.addEventListener("input", refreshTry);
 tryDomain.addEventListener("input", refreshTry);
+previewButton.addEventListener("click", loadOpenTabs);
 
 document.getElementById("export").addEventListener("click", () => {
   const json = JSON.stringify({ rules: rules.map(({ id, ...rest }) => rest) }, null, 2);
@@ -263,3 +331,4 @@ const settings = await loadSettings();
 rules = settings.rules;
 moveGrouped.checked = settings.moveGroupedTabs;
 render();
+renderExamples();
