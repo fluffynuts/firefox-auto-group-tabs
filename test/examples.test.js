@@ -1,11 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXAMPLES } from "../src/examples.js";
-import { compileRule } from "../src/matcher.js";
+import { compileRule, subjectFromAddress } from "../src/matcher.js";
 
 for (const example of EXAMPLES) {
   const label = `${example.field} ${example.type} ${example.pattern}`;
   const compiled = compileRule({ ...example, group: "g", caseSensitive: false, enabled: true });
+  const accepts = (value) => {
+    const subject = example.field === "domain" ? subjectFromAddress(value) : { title: value };
+    return compiled.test(subject[example.field], subject);
+  };
 
   test(`example rule is valid: ${label}`, () => {
     assert.equal(compiled.ok, true, compiled.error);
@@ -13,13 +17,13 @@ for (const example of EXAMPLES) {
 
   test(`documented matches hold: ${label}`, () => {
     for (const value of example.matches) {
-      assert.equal(compiled.test(value), true, `should match ${value}`);
+      assert.equal(accepts(value), true, `should match ${value}`);
     }
   });
 
   test(`documented non-matches hold: ${label}`, () => {
     for (const value of example.doesNotMatch) {
-      assert.equal(compiled.test(value), false, `should not match ${value}`);
+      assert.equal(accepts(value), false, `should not match ${value}`);
     }
   });
 }

@@ -12,6 +12,12 @@ export const EXAMPLES = [
     doesNotMatch: ["notexample.com", "example.com.evil.org"]
   },
   {
+    field: "domain", type: "domain", pattern: "localhost:7263",
+    matches: ["localhost:7263"],
+    doesNotMatch: ["localhost:8080", "localhost"],
+    note: "With a port, only that exact host and port match. Without one (a plain localhost rule), every port matches."
+  },
+  {
     field: "domain", type: "regex", pattern: "^mastodon\\.",
     matches: ["mastodon.social", "mastodon.world", "mastodon.social.evil.org"],
     doesNotMatch: ["notmastodon.social"],

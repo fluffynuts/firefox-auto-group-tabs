@@ -1,5 +1,5 @@
 import {
-  RULE_FIELDS, TYPES_BY_FIELD, compileRule, domainFromInput, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase
+  RULE_FIELDS, TYPES_BY_FIELD, compileRule, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase, hostOf, subjectFromAddress
 } from "./matcher.js";
 import { parseImportedRules } from "./import.js";
 import { previewTabs } from "./preview.js";
@@ -203,7 +203,7 @@ function showLines(input, output, field, subjectOf) {
 
 function refreshTry() {
   showLines(tryTitle, tryTitleResult, "title", (line) => ({ title: line }));
-  showLines(tryDomain, tryDomainResult, "domain", (line) => ({ domain: domainFromInput(line) }));
+  showLines(tryDomain, tryDomainResult, "domain", subjectFromAddress);
   renderPreview();
 }
 
@@ -258,7 +258,7 @@ function renderPreview() {
   previewTable.hidden = false;
   previewBody.replaceChildren(...(showUnmatched.checked ? all : entries).map((entry) => {
     const title = entry.tab.title || entry.tab.url || "";
-    const domain = domainFromInput(entry.tab.url ?? "") || entry.tab.url || "";
+    const domain = hostOf(entry.tab.url ?? "") || entry.tab.url || "";
     return el("tr", {},
       el("td", { textContent: title, title }),
       el("td", { textContent: domain, title: domain }),

@@ -35,7 +35,7 @@ Open the settings by clicking the extension's toolbar button. Each rule has:
 | Case-insensitive | Titles only. Ticked (the default): upper/lower case is ignored. Domain names are never case-sensitive |
 | Move to group | The tab group's name |
 
-**Domains.** `example.com` matches exactly that domain. `*.example.com` matches `example.com` and all its subdomains, at any depth; it never matches look-alikes such as `notexample.com`. A `*` anywhere else is not accepted: use `matches regex` for anything more exotic. Only web pages (`http` and `https`) have a domain; other tabs never match a domain rule.
+**Domains.** `example.com` matches exactly that domain. `*.example.com` matches `example.com` and all its subdomains, at any depth; it never matches look-alikes such as `notexample.com`. A `*` anywhere else is not accepted: use `matches regex` for anything more exotic. Add a port, such as `localhost:7263` or `*.example.com:8080`, to match only that exact host and port; without one, every port matches. A port rule compares against the port the tab is really on, so `example.com:443` matches `https://example.com/` but not `http://example.com/`. IPv6 addresses (`[::1]`) are not supported. Only web pages (`http` and `https`) have a domain; other tabs never match a domain rule. `matches regex` always sees the host name alone, without the port.
 
 Rules are checked from the top and the **first match wins**. If the named group does not exist in the tab's window, it is created. Groups are matched by exact name, per window; tabs are never moved between windows. Pinned tabs are never moved.
 
@@ -47,7 +47,7 @@ Off by default: a tab that is already in some group is left alone. When on, a ma
 
 ### Try it out
 
-"Try some titles" and "Try some domains" take one entry per line (a full address can be pasted into the domain box) and show, for each, which rule would catch it, and why a near-miss, such as a case difference, doesn't. Each box tests only the rules of its own kind; for a real tab all rules are checked in order.
+"Try some titles" and "Try some domains" take one entry per line (a host, `host:port` or a full address can be pasted into the domain box) and show, for each, which rule would catch it, and why a near-miss, such as a case difference, doesn't. Each box tests only the rules of its own kind; for a real tab all rules are checked in order.
 
 ### Preview against your open tabs
 

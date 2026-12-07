@@ -23,7 +23,8 @@
   <p id="empty" hidden>No rules yet. Add one below.</p>
   <p><button id="add">Add rule</button></p>
   <p id="domainHelp" class="hint" hidden>Domains: <code>example.com</code> matches exactly that domain;
-     <code>*.example.com</code> matches <code>example.com</code> and all its subdomains.</p>
+     <code>*.example.com</code> matches <code>example.com</code> and all its subdomains.
+     Add a port, such as <code>localhost:7263</code>, to match only that port; without one, every port matches.</p>
 
   <h2>Options</h2>
   <label>
@@ -40,7 +41,7 @@
   <textarea id="tryTitle" rows="3" spellcheck="false" placeholder="One tab title per line"></textarea>
   <ul id="tryTitleResult" class="results hint"></ul>
   <label for="tryDomain">Try some domains</label>
-  <textarea id="tryDomain" rows="3" spellcheck="false" placeholder="One domain (or pasted address) per line"></textarea>
+  <textarea id="tryDomain" rows="3" spellcheck="false" placeholder="One domain, host:port or pasted address per line"></textarea>
   <ul id="tryDomainResult" class="results hint"></ul>
 
   <h2>Preview against your open tabs</h2>

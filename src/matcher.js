@@ -14,42 +14,73 @@ const titleSource = {
 
 export const fieldOf = (rule) => rule.field ?? "title";
 
+const DEFAULT_PORTS = { "http:": "80", "https:": "443" };
+
 /** The values a rule can be matched against, taken from a browser tab. */
 export function subjectOf(tab) {
-  return { title: tab.title ?? "", domain: hostnameOf(tab.url) };
+  return { title: tab.title ?? "", ...webAddressParts(tab.url) };
 }
 
 // Only web pages have a meaningful domain; about:, file: and extension pages
-// must never match a domain rule.
-function hostnameOf(url) {
+// must never match a domain rule. The port is the effective one: Firefox
+// reports it empty for a scheme's default, but a rule that names that port
+// explicitly must still match.
+function webAddressParts(url) {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.hostname : "";
+    const defaultPort = DEFAULT_PORTS[parsed.protocol];
+    return defaultPort === undefined
+      ? { domain: "", port: "" }
+      : { domain: parsed.hostname, port: parsed.port || defaultPort };
   } catch {
+    return { domain: "", port: "" };
+  }
+}
+
+/** The host as a person would write it: with the port only when it isn't the scheme's default. */
+export function hostOf(url) {
+  const { domain, port } = webAddressParts(url);
+  if (!domain) {
     return "";
   }
+  const parsed = new URL(url);
+  return parsed.port ? `${domain}:${port}` : domain;
 }
 
-/** Turns what a user typed or pasted (a bare domain or a full address) into a hostname. */
+const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+
+/** Turns what a user typed or pasted (a bare domain, host:port, or a full address) into a hostname. */
 export function domainFromInput(text) {
-  const trimmed = text.trim();
-  return /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? hostnameOf(trimmed) : trimmed.toLowerCase();
+  return subjectFromAddress(text).domain;
 }
+
+/** Like subjectOf, for text typed into a try box; a bare host has no scheme, so only an explicit port is known. */
+export function subjectFromAddress(text) {
+  const trimmed = text.trim();
+  if (SCHEME.test(trimmed)) {
+    const { domain, port } = webAddressParts(trimmed);
+    return { domain, port };
+  }
+  const [domain, port = ""] = trimmed.toLowerCase().split(":");
+  return { domain, port };
+}
+
+const PORT = /^[1-9][0-9]{0,4}$/;
+const DOMAIN_ERROR = "Enter just a domain such as example.com, or *.example.com to include its subdomains, optionally followed by :port; use \"matches regex\" for anything else";
 
 function compileDomain(pattern) {
-  const host = pattern.trim().toLowerCase();
+  const parts = pattern.trim().toLowerCase().split(":");
+  const [host, port, ...extra] = parts;
   const subdomains = host.startsWith("*.");
   const base = subdomains ? host.slice(2) : host;
-  if (!base || /[^a-z0-9.-]/.test(base)) {
-    return {
-      ok: false,
-      invalid: "pattern",
-      error: "Enter just a domain such as example.com, or *.example.com to include its subdomains; use \"matches regex\" for anything else"
-    };
+  const portInvalid = port !== undefined && (!PORT.test(port) || Number(port) > 65535);
+  if (!base || /[^a-z0-9.-]/.test(base) || extra.length > 0 || portInvalid) {
+    return { ok: false, invalid: "pattern", error: DOMAIN_ERROR };
   }
-  const test = subdomains
+  const hostMatches = subdomains
     ? (domain) => domain === base || domain.endsWith(`.${base}`)
     : (domain) => domain === base;
+  const test = (domain, subject = {}) => hostMatches(domain) && (port === undefined || subject.port === port);
   return { ok: true, test };
 }
 
@@ -90,7 +121,7 @@ export function compileRule(rule) {
 function matchesSubject(rule, subject) {
   const compiled = compileRule(rule);
   const value = subject[fieldOf(rule)];
-  return compiled.ok && Boolean(value) && compiled.test(value);
+  return compiled.ok && Boolean(value) && compiled.test(value, subject);
 }
 
 /** First enabled, valid rule (in list order) matching the subject's title or domain. */
