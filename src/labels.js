@@ -1,4 +1,4 @@
-export const FIELD_LABELS = { title: "Tab title", domain: "Domain" };
+export const FIELD_LABELS = { title: "Tab title", domain: "Domain", url: "URL" };
 
 export const TYPE_LABELS = {
   startsWith: "starts with",

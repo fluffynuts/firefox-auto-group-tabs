@@ -29,7 +29,7 @@ Open the settings by clicking the extension's toolbar button. Each rule has:
 | Field | Meaning |
 |---|---|
 | On | Rule is active |
-| Match on | `Tab title` or `Domain` |
+| Match on | `Tab title`, `Domain` or `URL` |
 | Condition | For titles: `starts with`, `contains`, `ends with`, or `matches regex`. For domains: `is`, or `matches regex` |
 | Pattern | The text (or regular expression) to look for |
 | Case-insensitive | Titles only. Ticked (the default): upper/lower case is ignored. Domain names are never case-sensitive |
@@ -48,6 +48,14 @@ Saving a rule re-checks all open tabs straight away.
 ### Option: also move tabs that are already in a group
 
 Off by default: a tab that is already in some group is left alone. When on, a matching tab is moved out of its current group into the rule's group. Note that this applies each time a tab's title changes, so a matching tab you move by hand will be moved back.
+
+### URL rules (prototype)
+
+A `URL` rule has one condition, `matches regex`, tested against the whole address (scheme, host, path and query), for example `^https://github\.com/[^/]+/[^/]+/pull/\d+` to collect every GitHub pull request.
+
+URL rules are different from title and domain rules in *when* they apply. They are checked only when a tab first shows a web page: a new tab, a ctrl- or shift-clicked link, a link opened from another app, a URL typed into a fresh tab. Clicking a link inside a tab never regroups it, which would be surprising. A tab placed by a URL rule is afterwards left alone by every other rule, so a later title change cannot pull it into a broader group. Tabs that are already open when you save rules or start Firefox are not swept by URL rules, and neither the preview nor the try-it-out boxes include them.
+
+Rules are still one ordered list where the first match wins; URL rules have no extra priority, so put one above a broader domain rule if it should win on a tab's first load. When Firefox restores tabs at startup they may count as first loads.
 
 ### Try it out
 

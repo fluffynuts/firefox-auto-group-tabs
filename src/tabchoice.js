@@ -15,6 +15,9 @@ export function suggestedPattern(tab, field, type) {
     const title = tab.title || tab.url || "";
     return type === "regex" ? escapeRegex(title) : title;
   }
+  if (field === "url") {
+    return subjectOf(tab).domain ? `^${escapeRegex(tab.url)}` : "";
+  }
   // A domain regex never sees the port, so anchor on the host name alone.
   if (type === "regex") {
     const { domain } = subjectOf(tab);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { selectableTabs, suggestedPattern, defaultTypeFor, filterTabs } from "../src/tabchoice.js";
-import { compileRule, findMatchingRule, subjectOf } from "../src/matcher.js";
+import { compileRule, evaluationSubject, findMatchingRule, subjectOf } from "../src/matcher.js";
 
 const tab = (url, title = "T", extra = {}) => ({ id: 1, url, title, ...extra });
 
@@ -81,4 +81,13 @@ test("filterTabs requires every word, each in the title or the domain", () => {
 
 test("filterTabs does not match the path of the address, only what the list shows", () => {
   assert.deepEqual(filterTabs(sample, "repo/pull").map((t) => t.id), []);
+});
+
+test("a url suggestion is the escaped address, anchored at the start, and matches its tab", () => {
+  const t = tab("https://github.com/org/repo/pull/12?x=1", "PR");
+  const pattern = suggestedPattern(t, "url", "regex");
+  assert.equal(pattern, "^https://github\\.com/org/repo/pull/12\\?x=1");
+  const rule = { field: "url", type: "regex", pattern, group: "g", caseSensitive: false, enabled: true };
+  assert.equal(findMatchingRule([rule], evaluationSubject(t, true)), rule);
+  assert.equal(suggestedPattern(tab("about:blank"), "url", "regex"), "");
 });

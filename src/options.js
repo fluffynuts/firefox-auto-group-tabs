@@ -16,6 +16,7 @@ const moveGrouped = document.getElementById("moveGrouped");
 const addButton = document.getElementById("add");
 const domainHelp = document.getElementById("domainHelp");
 const groupNames = document.getElementById("groupNames");
+const urlHelp = document.getElementById("urlHelp");
 const darkMode = document.getElementById("darkMode");
 const previewButton = document.getElementById("previewButton");
 const previewSummary = document.getElementById("previewSummary");
@@ -123,7 +124,7 @@ function renderRow(rule, index) {
     value: rule.pattern,
     ariaLabel: "Pattern",
     spellcheck: false,
-    placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : ""
+    placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : fieldOf(rule) === "url" ? "^https://github\\.com/.+/pull/" : ""
   });
   if (isDomain && rule.type === "domain") {
     // The URL bar copies as a bare domain but pastes with its scheme.
@@ -211,6 +212,7 @@ function render() {
   tbody.replaceChildren(...rules.map(renderRow));
   emptyNote.hidden = rules.length > 0;
   domainHelp.hidden = !rules.some((rule) => fieldOf(rule) === "domain");
+  urlHelp.hidden = !rules.some((rule) => fieldOf(rule) === "url");
   updateAddButton();
 }
 

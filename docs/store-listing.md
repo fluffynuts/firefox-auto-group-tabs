@@ -15,6 +15,7 @@ Each rule says "when the tab's title (or domain) starts with / contains / ends w
 - Case-insensitive by default, with a per-rule switch
 - "Select tab…" builds a rule from one of your open tabs, with the title or domain filled in, and a filter box to find the tab quickly
 - Group names are suggested as you type, from your other rules and your open tab groups
+- Regex rules on the full address (for example every GitHub pull request) apply when a tab first opens a page, not when you navigate within it
 - Rules are checked top to bottom; the first match wins
 - Try-a-title and try-a-domain boxes show which rule would catch what you type
 - Tabs already in a group are left alone, unless you choose otherwise

@@ -1,6 +1,7 @@
 export const TITLE_TYPES = ["startsWith", "contains", "endsWith", "regex"];
 export const DOMAIN_TYPES = ["domain", "regex"];
-export const TYPES_BY_FIELD = { title: TITLE_TYPES, domain: DOMAIN_TYPES };
+export const URL_TYPES = ["regex"];
+export const TYPES_BY_FIELD = { title: TITLE_TYPES, domain: DOMAIN_TYPES, url: URL_TYPES };
 export const RULE_FIELDS = Object.keys(TYPES_BY_FIELD);
 
 export const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -13,6 +14,16 @@ const titleSource = {
 };
 
 export const fieldOf = (rule) => rule.field ?? "title";
+
+/**
+ * The subject to evaluate a tab against. The full address is offered only on a
+ * tab's first load: URL rules place tabs that are opened on a page, and must
+ * not move a tab because you followed a link within it.
+ */
+export function evaluationSubject(tab, firstLoad) {
+  const subject = subjectOf(tab);
+  return firstLoad && subject.domain ? { ...subject, url: tab.url } : subject;
+}
 
 const DEFAULT_PORTS = { "http:": "80", "https:": "443" };
 
