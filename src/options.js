@@ -4,16 +4,8 @@ import {
 import { parseImportedRules } from "./import.js";
 import { previewTabs } from "./preview.js";
 import { EXAMPLES } from "./examples.js";
+import { FIELD_LABELS, TYPE_LABELS, matchLine, nearMissText } from "./labels.js";
 import { loadSettings, saveRules, saveMoveGroupedTabs, newRuleId } from "./settings.js";
-
-const FIELD_LABELS = { title: "Tab title", domain: "Domain" };
-const TYPE_LABELS = {
-  startsWith: "starts with",
-  contains: "contains",
-  endsWith: "ends with",
-  domain: "is",
-  regex: "matches regex"
-};
 
 const tbody = document.querySelector("#rules tbody");
 const emptyNote = document.getElementById("empty");
@@ -74,10 +66,6 @@ function updateAddButton() {
   const incomplete = rules.some((rule) => !compileRule(rule).ok);
   addButton.disabled = incomplete;
   addButton.title = incomplete ? "Finish or delete the rule that needs attention first" : "";
-}
-
-function describe(rule) {
-  return `${FIELD_LABELS[fieldOf(rule)].toLowerCase()} ${TYPE_LABELS[rule.type]} "${rule.pattern}" → group "${rule.group}"`;
 }
 
 function renderRow(rule, index) {
@@ -199,9 +187,7 @@ function render() {
 
 function explainNoMatch(subject, kind, rulesOfKind) {
   const nearMiss = findRuleMatchingIgnoringCase(rulesOfKind, subject);
-  return nearMiss
-    ? `no rule matches, but ${describe(nearMiss)} would if "Case-insensitive" were ticked`
-    : `no ${kind} rule matches`;
+  return nearMiss ? nearMissText(nearMiss) : `no ${kind} rule matches`;
 }
 
 function showLines(input, output, field, subjectOf) {
@@ -210,7 +196,7 @@ function showLines(input, output, field, subjectOf) {
   output.replaceChildren(...lines.map((line) => {
     const subject = subjectOf(line);
     const rule = findMatchingRule(rulesOfKind, subject);
-    return el("li", {}, `${line} → ${rule ? `matches ${describe(rule)}` : explainNoMatch(subject, field, rulesOfKind)}`);
+    return el("li", {}, rule ? matchLine(line, rule) : `${line} → ${explainNoMatch(subject, field, rulesOfKind)}`);
   }));
 }
 
