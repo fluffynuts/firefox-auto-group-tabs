@@ -50,6 +50,10 @@ Tab titles are only shown when you press the button.
 
 The collapsible "Examples" section shows worked rules, including regular expressions that are looser than they look. Every example on the page is checked against the real matcher by the unit tests.
 
+### Dark mode
+
+The "Dark mode" switch at the top of the settings page changes the page's theme and remembers your choice. Until you choose, it follows your system's light or dark setting.
+
 ### Backup
 
 Rules can be exported to, and imported from, a JSON file. This is also how to move your rules to another device. Importing adds to your existing rules.

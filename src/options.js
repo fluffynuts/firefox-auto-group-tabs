@@ -21,6 +21,7 @@ const message = document.getElementById("message");
 const moveGrouped = document.getElementById("moveGrouped");
 const addButton = document.getElementById("add");
 const domainHelp = document.getElementById("domainHelp");
+const darkMode = document.getElementById("darkMode");
 const previewButton = document.getElementById("previewButton");
 const previewSummary = document.getElementById("previewSummary");
 const previewTable = document.getElementById("previewTable");
@@ -343,3 +344,14 @@ rules = settings.rules;
 moveGrouped.checked = settings.moveGroupedTabs;
 render();
 renderExamples();
+
+darkMode.checked = document.documentElement.dataset.theme === "dark";
+darkMode.addEventListener("change", () => {
+  const theme = darkMode.checked ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem("theme", theme);
+  } catch (e) {
+    say(`Could not remember the theme: ${e.message}`);
+  }
+});

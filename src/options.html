@@ -3,10 +3,14 @@
 <head>
   <meta charset="utf-8">
   <title>Auto Tab Grouper</title>
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <h1>Auto Tab Grouper</h1>
+  <header class="top">
+    <h1>Auto Tab Grouper</h1>
+    <label class="theme-toggle"><input type="checkbox" id="darkMode"> Dark mode</label>
+  </header>
   <p>Tabs whose title or domain matches a rule are moved into the tab group named in that rule.
      Rules are checked from the top and the first match wins, so put more specific rules higher up.</p>
 
