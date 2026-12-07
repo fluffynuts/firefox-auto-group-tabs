@@ -4,6 +4,7 @@ import {
 import { parseImportedRules } from "./import.js";
 import { previewTabs } from "./preview.js";
 import { EXAMPLES } from "./examples.js";
+import { groupSuggestions } from "./groups.js";
 import { FIELD_LABELS, TYPE_LABELS, matchLine, nearMissText } from "./labels.js";
 import { loadSettings, saveRules, saveMoveGroupedTabs, newRuleId } from "./settings.js";
 
@@ -13,6 +14,7 @@ const message = document.getElementById("message");
 const moveGrouped = document.getElementById("moveGrouped");
 const addButton = document.getElementById("add");
 const domainHelp = document.getElementById("domainHelp");
+const groupNames = document.getElementById("groupNames");
 const darkMode = document.getElementById("darkMode");
 const previewButton = document.getElementById("previewButton");
 const previewSummary = document.getElementById("previewSummary");
@@ -25,6 +27,7 @@ const tryDomain = document.getElementById("tryDomain");
 const tryDomainResult = document.getElementById("tryDomainResult");
 
 let rules = [];
+let openGroupList = [];
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -70,7 +73,10 @@ function updateAddButton() {
 
 function renderRow(rule, index) {
   const isDomain = fieldOf(rule) === "domain";
-  const save = () => persist().then(refreshTry);
+  const save = () => persist().then(() => {
+    refreshGroupSuggestions();
+    refreshTry();
+  });
 
   // Edits update the rule and its validation as the user types, but are only
   // saved on change (blur/Enter): every save re-sweeps open tabs, and a
@@ -135,6 +141,8 @@ function renderRow(rule, index) {
   textField(pattern, "pattern", (n) => n.value);
 
   const group = el("input", { type: "text", value: rule.group, ariaLabel: "Group name" });
+  group.setAttribute("list", "groupNames");
+  group.autocomplete = "off";
   textField(group, "group", (n) => n.value.trim());
 
   const enabled = el("input", { type: "checkbox", checked: rule.enabled, title: "Enabled" });
@@ -193,7 +201,12 @@ function move(index, delta) {
   persist().then(refreshTry);
 }
 
+function refreshGroupSuggestions() {
+  groupNames.replaceChildren(...groupSuggestions(rules, openGroupList).map((name) => el("option", { value: name })));
+}
+
 function render() {
+  refreshGroupSuggestions();
   tbody.replaceChildren(...rules.map(renderRow));
   emptyNote.hidden = rules.length > 0;
   domainHelp.hidden = !rules.some((rule) => fieldOf(rule) === "domain");
@@ -227,6 +240,8 @@ async function loadOpenTabs() {
   try {
     const [tabs, groups] = await Promise.all([browser.tabs.query({}), browser.tabGroups.query({})]);
     openTabs = { tabs, groups };
+    openGroupList = groups;
+    refreshGroupSuggestions();
     renderPreview();
   } catch (e) {
     say(`Could not read open tabs: ${e.message}`);
@@ -345,6 +360,12 @@ rules = settings.rules;
 moveGrouped.checked = settings.moveGroupedTabs;
 render();
 renderExamples();
+try {
+  openGroupList = await browser.tabGroups.query({});
+  refreshGroupSuggestions();
+} catch (e) {
+  say(`Could not read open tab groups for suggestions: ${e.message}`);
+}
 
 darkMode.checked = document.documentElement.dataset.theme === "dark";
 darkMode.addEventListener("change", () => {

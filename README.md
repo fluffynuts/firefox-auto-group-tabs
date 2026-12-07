@@ -33,7 +33,7 @@ Open the settings by clicking the extension's toolbar button. Each rule has:
 | Condition | For titles: `starts with`, `contains`, `ends with`, or `matches regex`. For domains: `is`, or `matches regex` |
 | Pattern | The text (or regular expression) to look for |
 | Case-insensitive | Titles only. Ticked (the default): upper/lower case is ignored. Domain names are never case-sensitive |
-| Move to group | The tab group's name |
+| Move to group | The tab group's name. Suggestions are offered as you type: every group name already used in a rule, plus the tab groups currently open in any window (so a name like `yumbi prod` is picked, not retyped) |
 
 **Domains.** `example.com` matches exactly that domain. `*.example.com` matches `example.com` and all its subdomains, at any depth; it never matches look-alikes such as `notexample.com`. A `*` anywhere else is not accepted: use `matches regex` for anything more exotic. Add a port, such as `localhost:7263` or `*.example.com:8080`, to match only that exact host and port; without one, every port matches. A port rule compares against the port the tab is really on, so `example.com:443` matches `https://example.com/` but not `http://example.com/`. Pasting an address (such as `https://some.domain/path` copied from the URL bar) into a domain `is` rule keeps just `some.domain`: the scheme, credentials, path, query and fragment are dropped, and the result is lower-cased. IPv6 addresses (`[::1]`) are not supported. Only web pages (`http` and `https`) have a domain; other tabs never match a domain rule. `matches regex` always sees the host name alone, without the port.
 

@@ -13,6 +13,7 @@ Each rule says "when the tab's title (or domain) starts with / contains / ends w
 - Match on the tab's title or its domain; `*.example.com` covers a domain and all its subdomains, and `localhost:7263` narrows a rule to one port; pasting a full address keeps just the domain
 - Title rules: starts with, contains, ends with, or a regular expression for power users
 - Case-insensitive by default, with a per-rule switch
+- Group names are suggested as you type, from your other rules and your open tab groups
 - Rules are checked top to bottom; the first match wins
 - Try-a-title and try-a-domain boxes show which rule would catch what you type
 - Tabs already in a group are left alone, unless you choose otherwise
