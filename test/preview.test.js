@@ -58,3 +58,15 @@ test("previewTabs also returns every tab in order, with non-matching ones marked
   const { all } = previewTabs({ tabs, rules: [rule], groups: [], moveGroupedTabs: false });
   assert.deepEqual(all.map((e) => [e.tab.id, e.status]), [[1, "will-create"], [2, "no-match"], [3, "will-create"]]);
 });
+
+const urlRule = { id: "u", field: "url", type: "regex", pattern: "^https://app\\.example\\.com/", group: "PRs", caseSensitive: false, enabled: true };
+
+test("the preview ignores URL rules, as URL rules never sweep tabs that are already open", () => {
+  assert.equal(preview({ rules: [urlRule], tab: tab() }).status, "no-match");
+});
+
+test("a URL rule above another rule does not stop the preview from using the rule below it", () => {
+  const result = preview({ rules: [urlRule, rule], tab: tab(), groups: [group(5, "work")] });
+  assert.equal(result.rule, rule);
+  assert.equal(result.targetGroup, "work");
+});

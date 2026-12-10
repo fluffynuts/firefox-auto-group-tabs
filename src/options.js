@@ -1,10 +1,15 @@
+import { el } from "./dom.js";
+import { applyCaseRule, cleanDomainOnChange, cleanDomainPaste, fieldOptions, showProblems, typeOptions } from "./ruleform.js";
 import {
-  RULE_FIELDS, TYPES_BY_FIELD, compileRule, domainFromInput, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase
+  TYPES_BY_FIELD, compileRule, fieldOf, findMatchingRule, findRuleMatchingIgnoringCase, hostOf, subjectFromAddress
 } from "./matcher.js";
-import { parseImportedRules } from "./import.js";
+import { parseImportedRules, serializeRules } from "./import.js";
 import { previewTabs } from "./preview.js";
 import { EXAMPLES } from "./examples.js";
-import { FIELD_LABELS, TYPE_LABELS, matchLine, nearMissText } from "./labels.js";
+import { groupSuggestions } from "./groups.js";
+import { setUpTabDialog } from "./tabdialog.js";
+import { FIELD_LABELS, TYPE_LABELS, matchLine, nearMissText, shadowWarning } from "./labels.js";
+import { findShadowedRules } from "./shadowing.js";
 import { loadSettings, saveRules, saveMoveGroupedTabs, newRuleId } from "./settings.js";
 
 const tbody = document.querySelector("#rules tbody");
@@ -13,6 +18,8 @@ const message = document.getElementById("message");
 const moveGrouped = document.getElementById("moveGrouped");
 const addButton = document.getElementById("add");
 const domainHelp = document.getElementById("domainHelp");
+const groupNames = document.getElementById("groupNames");
+const urlHelp = document.getElementById("urlHelp");
 const darkMode = document.getElementById("darkMode");
 const previewButton = document.getElementById("previewButton");
 const previewSummary = document.getElementById("previewSummary");
@@ -25,12 +32,8 @@ const tryDomain = document.getElementById("tryDomain");
 const tryDomainResult = document.getElementById("tryDomainResult");
 
 let rules = [];
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
+let openGroupList = [];
+let warningCells = new Map();
 
 function trashIcon() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -70,7 +73,10 @@ function updateAddButton() {
 
 function renderRow(rule, index) {
   const isDomain = fieldOf(rule) === "domain";
-  const save = () => persist().then(refreshTry);
+  const save = () => persist().then(() => {
+    refreshGroupSuggestions();
+    refreshTry();
+  });
 
   // Edits update the rule and its validation as the user types, but are only
   // saved on change (blur/Enter): every save re-sweeps open tabs, and a
@@ -78,6 +84,7 @@ function renderRow(rule, index) {
   const track = (property, read) => (event) => {
     rule[property] = read(event.target);
     refresh();
+    refreshShadowWarnings();
     refreshTry();
   };
   const textField = (input, property, read) => {
@@ -95,7 +102,7 @@ function renderRow(rule, index) {
   };
 
   const fieldSelect = el("select", { ariaLabel: "Match on" },
-    ...RULE_FIELDS.map((f) => el("option", { value: f, textContent: FIELD_LABELS[f] })));
+    ...fieldOptions());
   fieldSelect.value = fieldOf(rule);
   fieldSelect.addEventListener("change", () => {
     rule.field = fieldSelect.value;
@@ -107,7 +114,7 @@ function renderRow(rule, index) {
   });
 
   const typeSelect = el("select", { ariaLabel: "Condition" },
-    ...TYPES_BY_FIELD[fieldOf(rule)].map((t) => el("option", { value: t, textContent: TYPE_LABELS[t] })));
+    ...typeOptions(fieldOf(rule)));
   typeSelect.value = rule.type;
   optionField(typeSelect, "type", (n) => n.value);
 
@@ -116,24 +123,25 @@ function renderRow(rule, index) {
     value: rule.pattern,
     ariaLabel: "Pattern",
     spellcheck: false,
-    placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : ""
+    placeholder: isDomain && rule.type === "domain" ? "example.com or *.example.com" : fieldOf(rule) === "url" ? "^https://github\\.com/.+/pull/" : ""
   });
+  if (isDomain && rule.type === "domain") {
+    cleanDomainPaste(pattern);
+    cleanDomainOnChange(pattern);
+  }
+
   textField(pattern, "pattern", (n) => n.value);
 
   const group = el("input", { type: "text", value: rule.group, ariaLabel: "Group name" });
+  group.setAttribute("list", "groupNames");
+  group.autocomplete = "off";
   textField(group, "group", (n) => n.value.trim());
 
   const enabled = el("input", { type: "checkbox", checked: rule.enabled, title: "Enabled" });
   optionField(enabled, "enabled", (n) => n.checked);
 
-  const caseBox = el("input", {
-    type: "checkbox",
-    checked: isDomain || !rule.caseSensitive,
-    disabled: isDomain,
-    title: isDomain
-      ? "Domain names are never case-sensitive"
-      : "Tick to ignore upper/lower case when matching"
-  });
+  const caseBox = el("input", { type: "checkbox", checked: !rule.caseSensitive });
+  applyCaseRule(caseBox, fieldOf(rule));
   optionField(caseBox, "caseSensitive", (n) => !n.checked);
 
   const up = el("button", { textContent: "↑", title: "Move up", disabled: index === 0 });
@@ -148,23 +156,21 @@ function renderRow(rule, index) {
   });
 
   const patternError = el("p", { className: "error" });
+  const shadowNote = el("p", { className: "warning" });
+  warningCells.set(rule.id, shadowNote);
   const groupError = el("p", { className: "error" });
   const row = el("tr", {},
     el("td", {}, enabled),
     el("td", {}, fieldSelect),
     el("td", {}, typeSelect),
-    el("td", {}, pattern, patternError),
+    el("td", {}, pattern, patternError, shadowNote),
     el("td", {}, caseBox),
     el("td", {}, group, groupError),
     el("td", { className: "row-actions" }, up, down, del));
 
   function refresh() {
     const compiled = compileRule(rule);
-    const problem = (field) => (!compiled.ok && compiled.invalid === field ? compiled.error : "");
-    patternError.textContent = problem("pattern");
-    groupError.textContent = problem("group");
-    pattern.ariaInvalid = problem("pattern") ? "true" : "false";
-    group.ariaInvalid = problem("group") ? "true" : "false";
+    showProblems(compiled, { pattern, patternError, group, groupError });
     row.classList.toggle("disabled", !rule.enabled);
     updateAddButton();
   }
@@ -179,10 +185,31 @@ function move(index, delta) {
   persist().then(refreshTry);
 }
 
+function refreshGroupSuggestions() {
+  groupNames.replaceChildren(...groupSuggestions(rules, openGroupList).map((name) => el("option", { value: name })));
+}
+
+// Whether a rule can ever be reached depends on the rules above it, so after any
+// change every row's warning is recomputed, not just the edited row's.
+function refreshShadowWarnings() {
+  const shadowed = findShadowedRules(rules);
+  for (const rule of rules) {
+    const blocker = shadowed.get(rule.id);
+    const cell = warningCells.get(rule.id);
+    if (cell) {
+      cell.textContent = blocker ? shadowWarning(blocker, rule) : "";
+    }
+  }
+}
+
 function render() {
+  refreshGroupSuggestions();
+  warningCells = new Map();
   tbody.replaceChildren(...rules.map(renderRow));
+  refreshShadowWarnings();
   emptyNote.hidden = rules.length > 0;
   domainHelp.hidden = !rules.some((rule) => fieldOf(rule) === "domain");
+  urlHelp.hidden = !rules.some((rule) => fieldOf(rule) === "url");
   updateAddButton();
 }
 
@@ -203,7 +230,7 @@ function showLines(input, output, field, subjectOf) {
 
 function refreshTry() {
   showLines(tryTitle, tryTitleResult, "title", (line) => ({ title: line }));
-  showLines(tryDomain, tryDomainResult, "domain", (line) => ({ domain: domainFromInput(line) }));
+  showLines(tryDomain, tryDomainResult, "domain", subjectFromAddress);
   renderPreview();
 }
 
@@ -213,6 +240,8 @@ async function loadOpenTabs() {
   try {
     const [tabs, groups] = await Promise.all([browser.tabs.query({}), browser.tabGroups.query({})]);
     openTabs = { tabs, groups };
+    openGroupList = groups;
+    refreshGroupSuggestions();
     renderPreview();
   } catch (e) {
     say(`Could not read open tabs: ${e.message}`);
@@ -258,7 +287,7 @@ function renderPreview() {
   previewTable.hidden = false;
   previewBody.replaceChildren(...(showUnmatched.checked ? all : entries).map((entry) => {
     const title = entry.tab.title || entry.tab.url || "";
-    const domain = domainFromInput(entry.tab.url ?? "") || entry.tab.url || "";
+    const domain = hostOf(entry.tab.url ?? "") || entry.tab.url || "";
     return el("tr", {},
       el("td", { textContent: title, title }),
       el("td", { textContent: domain, title: domain }),
@@ -299,7 +328,7 @@ previewButton.addEventListener("click", loadOpenTabs);
 showUnmatched.addEventListener("change", renderPreview);
 
 document.getElementById("export").addEventListener("click", () => {
-  const json = JSON.stringify({ rules: rules.map(({ id, ...rest }) => rest) }, null, 2);
+  const json = serializeRules(rules);
   const link = el("a", {
     href: URL.createObjectURL(new Blob([json], { type: "application/json" })),
     download: "auto-tab-grouper-rules.json"
@@ -326,11 +355,29 @@ document.getElementById("import").addEventListener("change", async (event) => {
   }
 });
 
+setUpTabDialog({
+  onAdd: (rule) => {
+    rules.push(rule);
+    render();
+    persist().then(() => {
+      refreshGroupSuggestions();
+      refreshTry();
+    });
+  },
+  onError: say
+});
+
 const settings = await loadSettings();
 rules = settings.rules;
 moveGrouped.checked = settings.moveGroupedTabs;
 render();
 renderExamples();
+try {
+  openGroupList = await browser.tabGroups.query({});
+  refreshGroupSuggestions();
+} catch (e) {
+  say(`Could not read open tab groups for suggestions: ${e.message}`);
+}
 
 darkMode.checked = document.documentElement.dataset.theme === "dark";
 darkMode.addEventListener("change", () => {

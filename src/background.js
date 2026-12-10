@@ -1,5 +1,5 @@
-import { findMatchingRule, subjectOf } from "./matcher.js";
-import { decideAction } from "./decision.js";
+import { forget, markSeen } from "./firstload.js";
+import { matchTab, placementFor } from "./placement.js";
 import { loadSettings } from "./settings.js";
 
 // Tab updates arrive concurrently; without serialising, two tabs matching the
@@ -10,18 +10,26 @@ const enqueue = (task) => {
   return queue;
 };
 
+// Which tabs have already had their first web page evaluated (see firstload.js).
+// Kept in storage.session, not in a variable, because the background page can be
+// suspended between events; session storage is cleared when the browser restarts,
+// which is when tab ids stop being meaningful.
+const STATE_KEY = "tabState";
+const loadState = async () => (await browser.storage.session.get(STATE_KEY))[STATE_KEY] ?? {};
+const saveState = (state) => browser.storage.session.set({ [STATE_KEY]: state });
+
 async function groupTab(tab, settings) {
-  const rule = findMatchingRule(settings.rules, subjectOf(tab));
+  const state = await loadState();
+  const { rule, nextState } = matchTab({ tab, state, rules: settings.rules });
+  // Saved before placing the tab: if placing fails the tab still counts as evaluated.
+  if (nextState !== state) {
+    await saveState(nextState);
+  }
   if (!rule) {
     return;
   }
   const groups = await browser.tabGroups.query({ windowId: tab.windowId });
-  const action = decideAction({
-    tab,
-    groupName: rule.group,
-    groups,
-    moveGroupedTabs: settings.moveGroupedTabs
-  });
+  const { action } = placementFor({ tab, rule, groups, moveGroupedTabs: settings.moveGroupedTabs });
   if (action.type === "join") {
     await browser.tabs.group({ tabIds: [tab.id], groupId: action.groupId });
   } else if (action.type === "create") {
@@ -37,6 +45,8 @@ function sweep() {
   return enqueue(async () => {
     const settings = await loadSettings();
     const tabs = await browser.tabs.query({});
+    // Tabs already open are never "first loads": URL rules do not sweep them.
+    await saveState(markSeen(await loadState(), tabs));
     for (const tab of tabs) {
       await groupTab(tab, settings);
     }
@@ -49,6 +59,10 @@ browser.tabs.onUpdated.addListener(
   },
   { properties: ["title", "url"] }
 );
+
+browser.tabs.onRemoved.addListener((tabId) => {
+  enqueue(async () => saveState(forget(await loadState(), tabId)));
+});
 
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local") {

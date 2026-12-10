@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf, domainFromInput } from "../src/matcher.js";
+import { compileRule, findMatchingRule, findRuleMatchingIgnoringCase, subjectOf, subjectFromAddress, hostOf, cleanDomainPattern, DEFAULT_PORTS } from "../src/matcher.js";
 
 const rule = (type, pattern, extra = {}) => ({
   id: "r", type, pattern, group: "g", caseSensitive: false, enabled: true, ...extra
@@ -125,8 +125,8 @@ test("domain regex matches against the host", () => {
   assert.equal(matchesDomain(r, "app.ke.example.com"), false);
 });
 
-test("domain patterns with a scheme, path, port, spaces or a misplaced * are invalid", () => {
-  for (const bad of ["https://example.com", "example.com/path", "example.com:8080", "exa mple.com", "ex*mple.com", "*example.com", "*.", "*.*.example.com"]) {
+test("domain patterns with a scheme, path, bad port, spaces or a misplaced * are invalid", () => {
+  for (const bad of ["https://example.com", "example.com/path", "example.com:", "example.com:abc", "example.com:0", "example.com:65536", "example.com:80:90", ":8080", "exa mple.com", "ex*mple.com", "*example.com", "*.", "*.*.example.com"]) {
     assert.equal(compileRule(domainRule("domain", bad)).ok, false, bad);
   }
 });
@@ -159,7 +159,7 @@ test("a rule never matches when its field has no value", () => {
 });
 
 test("subjectOf takes the hostname from http and https tabs", () => {
-  assert.deepEqual(subjectOf({ title: "T", url: "https://App.Example.com:8443/a/b?q=1" }), { title: "T", domain: "app.example.com" });
+  assert.deepEqual(subjectOf({ title: "T", url: "https://App.Example.com:8443/a/b?q=1" }), { title: "T", domain: "app.example.com", port: "8443" });
   assert.equal(subjectOf({ title: "T", url: "http://example.com" }).domain, "example.com");
 });
 
@@ -169,12 +169,6 @@ test("subjectOf gives no domain for non-web, malformed or missing addresses", ()
   }
 });
 
-test("domainFromInput accepts a bare domain or a pasted address", () => {
-  assert.equal(domainFromInput("  App.Example.com "), "app.example.com");
-  assert.equal(domainFromInput("https://App.Example.com:8443/a?b=1"), "app.example.com");
-  assert.equal(domainFromInput(""), "");
-});
-
 test("an invalid rule says which input is at fault", () => {
   assert.equal(compileRule(rule("contains", "")).invalid, "pattern");
   assert.equal(compileRule(rule("regex", "(")).invalid, "pattern");
@@ -182,4 +176,112 @@ test("an invalid rule says which input is at fault", () => {
   assert.equal(compileRule(rule("contains", "x", { group: " " })).invalid, "group");
   assert.equal(compileRule(rule("sounds-like", "x")).invalid, "type");
   assert.equal(compileRule(rule("contains", "x")).invalid, undefined);
+});
+
+const subjectAt = (url) => subjectOf({ title: "T", url });
+const matchesPort = (r, url) => findMatchingRule([{ ...r, enabled: true }], subjectAt(url)) !== undefined;
+
+test("subjectOf reports the effective port, filling in the scheme's default", () => {
+  assert.equal(subjectAt("http://example.com/").port, "80");
+  assert.equal(subjectAt("https://example.com/").port, "443");
+  assert.equal(subjectAt("https://example.com:443/").port, "443");
+  assert.equal(subjectAt("http://localhost:7263/x").port, "7263");
+  assert.equal(subjectAt("about:blank").port, "");
+});
+
+test("a domain rule without a port matches every port", () => {
+  const r = domainRule("domain", "localhost");
+  assert.equal(matchesPort(r, "http://localhost/"), true);
+  assert.equal(matchesPort(r, "http://localhost:7263/"), true);
+  assert.equal(matchesPort(r, "https://localhost:8443/"), true);
+});
+
+test("a domain rule with a port matches only that host and port", () => {
+  const r = domainRule("domain", "localhost:7263");
+  assert.equal(matchesPort(r, "http://localhost:7263/app"), true);
+  assert.equal(matchesPort(r, "https://localhost:7263/"), true);
+  assert.equal(matchesPort(r, "http://localhost:7264/"), false);
+  assert.equal(matchesPort(r, "http://localhost/"), false);
+  assert.equal(matchesPort(r, "http://other:7263/"), false);
+});
+
+test("an explicit default port matches the scheme's default but not other ports or schemes", () => {
+  const r = domainRule("domain", "example.com:443");
+  assert.equal(matchesPort(r, "https://example.com/"), true);
+  assert.equal(matchesPort(r, "https://example.com:443/"), true);
+  assert.equal(matchesPort(r, "https://example.com:8443/"), false);
+  assert.equal(matchesPort(r, "http://example.com/"), false);
+});
+
+test("a *. domain rule with a port includes subdomains on that port only", () => {
+  const r = domainRule("domain", "*.example.com:8080");
+  assert.equal(matchesPort(r, "http://example.com:8080/"), true);
+  assert.equal(matchesPort(r, "http://app.example.com:8080/"), true);
+  assert.equal(matchesPort(r, "http://app.example.com:9090/"), false);
+});
+
+test("a domain regex still matches the hostname alone, whatever the port", () => {
+  const r = domainRule("regex", "^localhost$");
+  assert.equal(matchesPort(r, "http://localhost:7263/"), true);
+});
+
+test("subjectFromAddress reads a bare host, a host:port, or a full address", () => {
+  assert.deepEqual(subjectFromAddress("Localhost"), { domain: "localhost", port: "" });
+  assert.deepEqual(subjectFromAddress(" localhost:7263 "), { domain: "localhost", port: "7263" });
+  assert.deepEqual(subjectFromAddress("http://localhost:7263/x?y"), { domain: "localhost", port: "7263" });
+  assert.deepEqual(subjectFromAddress("https://example.com/"), { domain: "example.com", port: "443" });
+});
+
+test("a bare host without a port matches only rules without a port", () => {
+  const withPort = domainRule("domain", "localhost:7263", { enabled: true });
+  const without = domainRule("domain", "localhost", { enabled: true });
+  assert.equal(findMatchingRule([withPort], subjectFromAddress("localhost")), undefined);
+  assert.equal(findMatchingRule([without], subjectFromAddress("localhost")), without);
+});
+
+test("hostOf shows the host with a non-default port, and nothing for non-web addresses", () => {
+  assert.equal(hostOf("http://localhost:7263/x"), "localhost:7263");
+  assert.equal(hostOf("https://example.com:443/"), "example.com");
+  assert.equal(hostOf("about:blank"), "");
+});
+
+test("cleanDomainPattern strips what the URL bar adds around a pasted domain", () => {
+  assert.equal(cleanDomainPattern("https://some.domain"), "some.domain");
+  assert.equal(cleanDomainPattern("https://some.domain/"), "some.domain");
+  assert.equal(cleanDomainPattern("http://some.domain/a/b?c=1#d"), "some.domain");
+  assert.equal(cleanDomainPattern("https://User:pw@Some.Domain:8080/a"), "some.domain:8080");
+  assert.equal(cleanDomainPattern("some.domain/path"), "some.domain");
+  assert.equal(cleanDomainPattern("  Example.COM \n"), "example.com");
+});
+
+test("cleanDomainPattern leaves a wildcard, a port and an already-clean domain alone", () => {
+  assert.equal(cleanDomainPattern("*.example.com"), "*.example.com");
+  assert.equal(cleanDomainPattern("https://*.example.com/x"), "*.example.com");
+  assert.equal(cleanDomainPattern("localhost:7263"), "localhost:7263");
+  assert.equal(cleanDomainPattern(""), "");
+});
+
+test("a rule with a bad pattern reports it even while the group is still empty", () => {
+  const compiled = compileRule(domainRule("domain", "localhost&:7263", { group: "" }));
+  assert.equal(compiled.ok, false);
+  assert.ok(compiled.problems.pattern, "pattern problem is reported");
+  assert.ok(compiled.problems.group, "group problem is reported too");
+});
+
+test("each problem is reported against its own input, and a good rule has none", () => {
+  assert.deepEqual(Object.keys(compileRule(rule("contains", "x", { group: "" })).problems), ["group"]);
+  assert.deepEqual(Object.keys(compileRule(rule("regex", "(", { group: "g" })).problems), ["pattern"]);
+  assert.equal(compileRule(rule("contains", "x")).problems, undefined);
+});
+
+test("an empty pattern is reported alone; the group is asked for once there is a pattern", () => {
+  assert.deepEqual(Object.keys(compileRule(rule("contains", "", { group: "" })).problems), ["pattern"]);
+  assert.deepEqual(Object.keys(compileRule(rule("contains", "x", { group: "" })).problems), ["group"]);
+});
+
+test("the default ports are those of http and https, and nothing else counts as a web page", () => {
+  assert.deepEqual(DEFAULT_PORTS, { http: "80", https: "443" });
+  for (const url of ["ftp://example.com/", "constructor://example.com/", "toString://example.com/"]) {
+    assert.deepEqual(subjectOf({ title: "T", url }), { title: "T", domain: "", port: "" }, url);
+  }
 });

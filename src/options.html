@@ -20,10 +20,43 @@
     </thead>
     <tbody></tbody>
   </table>
+  <datalist id="groupNames"></datalist>
   <p id="empty" hidden>No rules yet. Add one below.</p>
-  <p><button id="add">Add rule</button></p>
+  <p><button id="add">Add rule</button> <button id="selectTab">Select tab…</button></p>
   <p id="domainHelp" class="hint" hidden>Domains: <code>example.com</code> matches exactly that domain;
-     <code>*.example.com</code> matches <code>example.com</code> and all its subdomains.</p>
+     <code>*.example.com</code> matches <code>example.com</code> and all its subdomains.
+     Add a port, such as <code>localhost:7263</code>, to match only that port; without one, every port matches.</p>
+
+
+  <dialog id="tabDialog" aria-labelledby="tabDialogTitle">
+    <h2 id="tabDialogTitle">Select a tab</h2>
+    <p class="hint">Pick one of your open tabs to build a rule from. Firefox's own pages and this extension's pages are not listed.</p>
+    <p id="tabDialogEmpty" class="hint" hidden>No suitable tabs are open.</p>
+    <input type="text" id="tabFilter" placeholder="Filter by domain or title" aria-label="Filter tabs" spellcheck="false" autocomplete="off">
+    <p id="tabFilterEmpty" class="hint" hidden>No tabs match the filter.</p>
+    <div class="tab-list"><table id="tabDialogTable" hidden>
+      <thead><tr><th></th><th>Domain</th><th>Title</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div id="tabDialogForm" hidden>
+      <div class="dialog-grid">
+        <label for="dlgField">Match on</label><select id="dlgField"></select>
+        <label for="dlgType">Condition</label><select id="dlgType"></select>
+        <label for="dlgPattern">Pattern</label>
+        <div><input type="text" id="dlgPattern" spellcheck="false"><p id="dlgPatternError" class="error"></p></div>
+        <span class="label" id="dlgCaseLabel">Case-insensitive</span><input type="checkbox" id="dlgCase" aria-labelledby="dlgCaseLabel">
+        <label for="dlgGroup">Move to group</label>
+        <div><input type="text" id="dlgGroup" list="groupNames" autocomplete="off"><p id="dlgGroupError" class="error"></p></div>
+      </div>
+    </div>
+    <p class="dialog-buttons"><button type="button" id="dlgAdd" disabled>Add rule</button> <button type="button" id="dlgCancel">Cancel</button></p>
+  </dialog>
+
+  <p id="urlHelp" class="hint" hidden>URL rules match the whole address with a regular expression, and apply only
+     when a tab first shows a web page: a new tab, a ctrl- or shift-clicked link, or a link opened from another
+     app. Following a link inside a tab never regroups it, and a tab placed by a URL rule is then left alone.
+     They are not part of the preview or the try-it-out boxes. Rules are checked from the top, so a URL rule
+     below a domain rule that already catches the same site never gets a turn: move it up (the page warns you).</p>
 
   <h2>Options</h2>
   <label>
@@ -40,7 +73,7 @@
   <textarea id="tryTitle" rows="3" spellcheck="false" placeholder="One tab title per line"></textarea>
   <ul id="tryTitleResult" class="results hint"></ul>
   <label for="tryDomain">Try some domains</label>
-  <textarea id="tryDomain" rows="3" spellcheck="false" placeholder="One domain (or pasted address) per line"></textarea>
+  <textarea id="tryDomain" rows="3" spellcheck="false" placeholder="One domain, host:port or pasted address per line"></textarea>
   <ul id="tryDomainResult" class="results hint"></ul>
 
   <h2>Preview against your open tabs</h2>

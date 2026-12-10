@@ -1,0 +1,6 @@
+/** Builds an element: `props` are assigned as properties, `children` appended. */
+export function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
