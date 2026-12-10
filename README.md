@@ -94,7 +94,7 @@ The extension reads each tab's title and address locally in order to match them 
 
 Permissions: `tabs` (read tab titles and addresses), `tabGroups` (find, create and fill groups), `storage` (save your rules).
 
-Requires Firefox 139 or later (tab groups API).
+Requires Firefox 142 or later (tab groups API).
 
 ## Development
 

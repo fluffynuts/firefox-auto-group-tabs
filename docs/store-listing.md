@@ -26,7 +26,7 @@ Open the settings from the toolbar button.
 
 Privacy: everything happens locally. Nothing is collected or sent anywhere.
 
-Requires Firefox 139 or later.
+Requires Firefox 142 or later.
 
 **Category:** Tabs
 
